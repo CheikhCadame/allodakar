@@ -20,8 +20,60 @@ const createTrip = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: await Trip.findById(trip._id).populate(POPULATE_DRIVER) });
 });
 
-// ─── GET /api/trips/available  (passagers : chauffeurs dispo) ───
+// ─── GET /api/trips/drivers  (passagers : liste des CHAUFFEURS dispo) ───
 const getAvailableDrivers = asyncHandler(async (req, res) => {
+  // Récupérer tous les chauffeurs actifs
+  const drivers = await User.find({
+    roles: 'driver',
+    isActive: true,
+  }).select('firstName lastName phone avatar rating totalRatings');
+
+  // Pour chaque chauffeur, trouver son trajet actif s'il en a un
+  const driversWithTrips = await Promise.all(
+    drivers.map(async (driver) => {
+      const activeTrip = await Trip.findOne({
+        driver: driver._id,
+        status: { $in: ['active', 'full'] },
+      }).sort({ createdAt: -1 });
+
+      // Compter les bookings du trajet actif
+      let currentBookings = 0;
+      if (activeTrip) {
+        currentBookings = await Booking.countDocuments({
+          trip: activeTrip._id,
+          status: { $in: ['pending', 'confirmed'] },
+        });
+      }
+
+      return {
+        _id: driver._id,
+        firstName: driver.firstName,
+        lastName: driver.lastName,
+        phone: driver.phone,
+        avatar: driver.avatar,
+        rating: driver.rating,
+        totalRatings: driver.totalRatings,
+        // Infos trajet
+        hasSchedule: !!activeTrip,
+        tripId: activeTrip?._id || null,
+        departure: activeTrip?.departure || null,
+        destination: activeTrip?.destination || null,
+        departureTime: activeTrip?.departureTime || null,
+        isImmediate: activeTrip?.isImmediate ?? true,
+        pricePerSeat: activeTrip?.pricePerSeat || null,
+        totalSeats: activeTrip?.totalSeats || 4,
+        availableSeats: activeTrip?.availableSeats ?? 4,
+        isFull: activeTrip?.status === 'full',
+        currentBookings,
+      };
+    })
+  );
+
+  res.json({ success: true, count: driversWithTrips.length, data: driversWithTrips });
+});
+
+// ─── GET /api/trips/available  (ancien endpoint — redirige vers drivers) ───
+const getAvailableTrips = asyncHandler(async (req, res) => {
   const { lat, lng, radius = 20, destination } = req.query;
 
   const filter = {
@@ -29,7 +81,6 @@ const getAvailableDrivers = asyncHandler(async (req, res) => {
     availableSeats: { $gte: 1 },
   };
 
-  // Filtre géo optionnel sur le départ
   if (lat && lng) {
     filter['departure.coordinates'] = {
       $near: {
@@ -39,7 +90,6 @@ const getAvailableDrivers = asyncHandler(async (req, res) => {
     };
   }
 
-  // Filtre textuel optionnel sur la destination
   if (destination) {
     filter['destination.address'] = { $regex: destination, $options: 'i' };
   }
@@ -49,7 +99,6 @@ const getAvailableDrivers = asyncHandler(async (req, res) => {
     .sort({ createdAt: -1 })
     .limit(50);
 
-  // Enrichir avec le nombre de bookings confirmés
   const enriched = await Promise.all(
     trips.map(async (trip) => {
       const bookings = await Booking.countDocuments({ trip: trip._id, status: { $in: ['pending', 'confirmed'] } });
@@ -58,6 +107,25 @@ const getAvailableDrivers = asyncHandler(async (req, res) => {
   );
 
   res.json({ success: true, count: enriched.length, data: enriched });
+});
+
+// ─── GET /api/trips/my-active  (chauffeur : son trajet actif actuel) ───
+const getMyActiveTrip = asyncHandler(async (req, res) => {
+  const trip = await Trip.findOne({
+    driver: req.user._id,
+    status: { $in: ['active', 'full', 'departed'] },
+  }).populate(POPULATE_DRIVER).sort({ createdAt: -1 });
+
+  if (!trip) {
+    return res.json({ success: true, data: null });
+  }
+
+  // Inclure les bookings
+  const bookings = await Booking.find({ trip: trip._id })
+    .populate('passenger', 'firstName lastName phone')
+    .sort({ createdAt: -1 });
+
+  res.json({ success: true, data: { ...trip.toObject(), bookings } });
 });
 
 // ─── GET /api/trips  (mes trajets — chauffeur voit ses trips) ───
@@ -74,7 +142,6 @@ const getTrip = asyncHandler(async (req, res) => {
   const trip = await Trip.findById(req.params.id).populate(POPULATE_DRIVER);
   if (!trip) { res.status(404); throw new Error('Trajet non trouvé'); }
 
-  // Inclure les bookings
   const bookings = await Booking.find({ trip: trip._id })
     .populate('passenger', 'firstName lastName phone')
     .sort({ createdAt: -1 });
@@ -121,7 +188,6 @@ const completeTrip = asyncHandler(async (req, res) => {
   trip.endTime = new Date();
   await trip.save();
 
-  // Compléter tous les bookings confirmés
   await Booking.updateMany(
     { trip: trip._id, status: 'confirmed' },
     { status: 'completed', completedAt: new Date() }
@@ -149,7 +215,6 @@ const cancelTrip = asyncHandler(async (req, res) => {
   trip.endTime = new Date();
   await trip.save();
 
-  // Annuler toutes les réservations actives
   await Booking.updateMany(
     { trip: trip._id, status: { $in: ['pending', 'confirmed'] } },
     { status: 'cancelled', cancelReason: 'Trajet annulé par le chauffeur', cancelledAt: new Date() }
@@ -217,6 +282,8 @@ const getMyStats = asyncHandler(async (req, res) => {
 module.exports = {
   createTrip,
   getAvailableDrivers,
+  getAvailableTrips,
+  getMyActiveTrip,
   getMyTrips,
   getTrip,
   departTrip,

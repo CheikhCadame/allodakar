@@ -22,7 +22,10 @@
       "Bash(taskkill:*)",
       "Bash(cmd //c \"taskkill /PID 16600 /F\")",
       "Bash(curl:*)",
-      "Bash(cmd //c:*)"
+      "Bash(cmd //c:*)",
+      "Bash(gh auth:*)",
+      "Bash(where:*)",
+      "Bash(git branch:*)"
     ]
   }
 }

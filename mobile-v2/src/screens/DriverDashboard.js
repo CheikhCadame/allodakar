@@ -1,16 +1,14 @@
 import React, { useState, useCallback } from 'react';
 import {
   View, Text, FlatList, Alert, TouchableOpacity,
-  StyleSheet, RefreshControl, SectionList, Linking,
+  StyleSheet, RefreshControl, Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING } from '../utils/theme';
 import { tripAPI, bookingAPI } from '../services/api';
-import { useLocation } from '../hooks/useLocation';
 import { TRIP_STATUS_LABELS, BOOKING_STATUS_LABELS } from '../utils/constants';
-import Button from '../components/Button';
 import CreateTripModal from '../components/CreateTripModal';
 
 const BOOKING_STATUS_COLORS = {
@@ -23,21 +21,24 @@ const BOOKING_STATUS_COLORS = {
 };
 
 export default function DriverDashboard() {
-  const [trips, setTrips] = useState([]);
+  const [activeTrip, setActiveTrip] = useState(null);
+  const [pastTrips, setPastTrips] = useState([]);
   const [stats, setStats] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
-  const [expandedTrip, setExpandedTrip] = useState(null);
-  const [tripBookings, setTripBookings] = useState({});
-  const { location } = useLocation(true);
 
   const fetchData = async () => {
     try {
-      const [tripsRes, statsRes] = await Promise.all([
+      const [activeTripRes, tripsRes, statsRes] = await Promise.all([
+        tripAPI.getMyActiveTrip().catch(() => ({ data: { data: null } })),
         tripAPI.getMyTrips(),
         tripAPI.getStats().catch(() => ({ data: { data: null } })),
       ]);
-      setTrips(tripsRes.data.data || []);
+      setActiveTrip(activeTripRes.data.data);
+      // Filtrer les trajets passés (pas le trajet actif)
+      const allTrips = tripsRes.data.data || [];
+      const activeId = activeTripRes.data.data?._id;
+      setPastTrips(allTrips.filter((t) => t._id !== activeId && ['completed', 'cancelled'].includes(t.status)));
       setStats(statsRes.data.data);
     } catch (err) {
       console.log('Driver fetch error:', err.message);
@@ -48,32 +49,17 @@ export default function DriverDashboard() {
 
   useFocusEffect(useCallback(() => { fetchData(); }, []));
 
-  // Charger les bookings d'un trip
-  const loadBookings = async (tripId) => {
-    if (expandedTrip === tripId) {
-      setExpandedTrip(null);
-      return;
-    }
-    try {
-      const { data } = await bookingAPI.getTripBookings(tripId);
-      setTripBookings((prev) => ({ ...prev, [tripId]: data.data }));
-      setExpandedTrip(tripId);
-    } catch (err) {
-      Alert.alert('Erreur', 'Impossible de charger les réservations');
-    }
-  };
-
   // Actions booking
-  const handleConfirm = async (bookingId, tripId) => {
+  const handleConfirm = async (bookingId) => {
     try {
       await bookingAPI.confirm(bookingId);
-      loadBookings(tripId);
+      fetchData();
     } catch (err) {
       Alert.alert('Erreur', err.response?.data?.message || 'Impossible de confirmer');
     }
   };
 
-  const handleRefuse = (bookingId, tripId) => {
+  const handleRefuse = (bookingId) => {
     Alert.alert('Refuser', 'Voulez-vous refuser cette réservation ?', [
       { text: 'Non' },
       {
@@ -82,7 +68,6 @@ export default function DriverDashboard() {
         onPress: async () => {
           try {
             await bookingAPI.refuse(bookingId, 'Refusé par chauffeur');
-            loadBookings(tripId);
             fetchData();
           } catch (err) {
             Alert.alert('Erreur', err.response?.data?.message || 'Impossible de refuser');
@@ -93,14 +78,15 @@ export default function DriverDashboard() {
   };
 
   // Actions trip
-  const handleDepart = (tripId) => {
+  const handleDepart = () => {
+    if (!activeTrip) return;
     Alert.alert('Démarrer', 'Confirmer le départ ?', [
       { text: 'Annuler' },
       {
         text: 'Démarrer',
         onPress: async () => {
           try {
-            await tripAPI.depart(tripId);
+            await tripAPI.depart(activeTrip._id);
             fetchData();
           } catch (err) {
             Alert.alert('Erreur', err.response?.data?.message || 'Impossible de démarrer');
@@ -110,14 +96,15 @@ export default function DriverDashboard() {
     ]);
   };
 
-  const handleComplete = (tripId) => {
+  const handleComplete = () => {
+    if (!activeTrip) return;
     Alert.alert('Terminer', 'Le trajet est terminé ?', [
       { text: 'Non' },
       {
         text: 'Oui, terminé',
         onPress: async () => {
           try {
-            await tripAPI.complete(tripId);
+            await tripAPI.complete(activeTrip._id);
             fetchData();
           } catch (err) {
             Alert.alert('Erreur', err.response?.data?.message || 'Erreur');
@@ -127,7 +114,8 @@ export default function DriverDashboard() {
     ]);
   };
 
-  const handleCancelTrip = (tripId) => {
+  const handleCancelTrip = () => {
+    if (!activeTrip) return;
     Alert.alert('Annuler le trajet', 'Toutes les réservations seront annulées.', [
       { text: 'Non' },
       {
@@ -135,7 +123,7 @@ export default function DriverDashboard() {
         style: 'destructive',
         onPress: async () => {
           try {
-            await tripAPI.cancel(tripId, 'Annulé par chauffeur');
+            await tripAPI.cancel(activeTrip._id, 'Annulé par chauffeur');
             fetchData();
           } catch (err) {
             Alert.alert('Erreur', err.response?.data?.message || 'Erreur');
@@ -149,16 +137,16 @@ export default function DriverDashboard() {
     if (phone) Linking.openURL(`tel:${phone}`);
   };
 
-  // Séparer trips actifs / historique
-  const activeTrips = trips.filter((t) => ['active', 'full', 'departed'].includes(t.status));
-  const pastTrips = trips.filter((t) => ['completed', 'cancelled'].includes(t.status));
+  const bookings = activeTrip?.bookings || [];
+  const isActive = activeTrip && ['active', 'full'].includes(activeTrip.status);
+  const isDeparted = activeTrip?.status === 'departed';
 
-  const renderBookingItem = (booking, tripId) => {
+  const renderBookingItem = ({ item: booking }) => {
     const color = BOOKING_STATUS_COLORS[booking.status] || COLORS.textLight;
     const isPending = booking.status === 'pending';
 
     return (
-      <View key={booking._id} style={styles.bookingCard}>
+      <View style={styles.bookingCard}>
         <View style={styles.bookingTop}>
           <View style={{ flex: 1 }}>
             <Text style={styles.passengerName}>{booking.passengerName}</Text>
@@ -200,14 +188,14 @@ export default function DriverDashboard() {
             <>
               <TouchableOpacity
                 style={styles.confirmBtn}
-                onPress={() => handleConfirm(booking._id, tripId)}
+                onPress={() => handleConfirm(booking._id)}
               >
                 <Ionicons name="checkmark-circle" size={18} color="#FFF" />
                 <Text style={styles.actionBtnText}>Confirmer</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.refuseBtn}
-                onPress={() => handleRefuse(booking._id, tripId)}
+                onPress={() => handleRefuse(booking._id)}
               >
                 <Ionicons name="close-circle" size={18} color={COLORS.error} />
                 <Text style={[styles.actionBtnText, { color: COLORS.error }]}>Refuser</Text>
@@ -227,78 +215,6 @@ export default function DriverDashboard() {
     );
   };
 
-  const renderTripCard = (trip) => {
-    const isActive = ['active', 'full'].includes(trip.status);
-    const isDeparted = trip.status === 'departed';
-    const isExpanded = expandedTrip === trip._id;
-    const bookings = tripBookings[trip._id] || [];
-
-    return (
-      <View style={styles.tripCard} key={trip._id}>
-        {/* Trip header */}
-        <TouchableOpacity style={styles.tripHeader} onPress={() => loadBookings(trip._id)} activeOpacity={0.7}>
-          <View style={{ flex: 1 }}>
-            <View style={styles.tripRouteRow}>
-              <Text style={styles.tripRoute} numberOfLines={1}>
-                {trip.departure?.address}
-              </Text>
-              <Ionicons name="arrow-forward" size={14} color={COLORS.textLight} />
-              <Text style={styles.tripRoute} numberOfLines={1}>
-                {trip.destination?.address}
-              </Text>
-            </View>
-            <View style={styles.tripMeta}>
-              <Text style={styles.tripPrice}>{trip.pricePerSeat} FCFA/place</Text>
-              <Text style={styles.tripSeats}>
-                {trip.availableSeats}/{trip.totalSeats} places
-              </Text>
-              <View style={[styles.tripStatusBadge, { backgroundColor: (isActive ? COLORS.success : isDeparted ? COLORS.accent : COLORS.textLight) + '20' }]}>
-                <Text style={[styles.tripStatusText, { color: isActive ? COLORS.success : isDeparted ? COLORS.accent : COLORS.textLight }]}>
-                  {TRIP_STATUS_LABELS[trip.status]}
-                </Text>
-              </View>
-            </View>
-          </View>
-          <Ionicons name={isExpanded ? 'chevron-up' : 'chevron-down'} size={20} color={COLORS.textLight} />
-        </TouchableOpacity>
-
-        {/* Trip actions */}
-        {(isActive || isDeparted) && (
-          <View style={styles.tripActions}>
-            {isActive && (
-              <TouchableOpacity style={styles.departBtn} onPress={() => handleDepart(trip._id)}>
-                <Ionicons name="car" size={16} color="#FFF" />
-                <Text style={styles.departBtnText}>Démarrer</Text>
-              </TouchableOpacity>
-            )}
-            {isDeparted && (
-              <TouchableOpacity style={styles.completeBtn} onPress={() => handleComplete(trip._id)}>
-                <Ionicons name="checkmark-done" size={16} color="#FFF" />
-                <Text style={styles.departBtnText}>Terminer</Text>
-              </TouchableOpacity>
-            )}
-            {isActive && (
-              <TouchableOpacity style={styles.cancelTripBtn} onPress={() => handleCancelTrip(trip._id)}>
-                <Ionicons name="close" size={16} color={COLORS.error} />
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
-
-        {/* Expanded bookings */}
-        {isExpanded && (
-          <View style={styles.bookingsList}>
-            {bookings.length === 0 ? (
-              <Text style={styles.noBookings}>Aucune réservation</Text>
-            ) : (
-              bookings.map((b) => renderBookingItem(b, trip._id))
-            )}
-          </View>
-        )}
-      </View>
-    );
-  };
-
   return (
     <SafeAreaView style={styles.safe}>
       {/* Header */}
@@ -311,9 +227,12 @@ export default function DriverDashboard() {
             </Text>
           )}
         </View>
-        <TouchableOpacity style={styles.addBtn} onPress={() => setShowCreate(true)}>
-          <Ionicons name="add" size={24} color="#FFF" />
-        </TouchableOpacity>
+        {/* Bouton créer trajet uniquement si pas de trajet actif */}
+        {!activeTrip && (
+          <TouchableOpacity style={styles.addBtn} onPress={() => setShowCreate(true)}>
+            <Ionicons name="add" size={24} color="#FFF" />
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Revenue card */}
@@ -325,31 +244,89 @@ export default function DriverDashboard() {
         </View>
       )}
 
-      {/* Trip list */}
       <FlatList
-        data={[...activeTrips, ...pastTrips]}
+        data={bookings}
         keyExtractor={(item) => item._id}
-        renderItem={({ item }) => renderTripCard(item)}
+        renderItem={renderBookingItem}
         contentContainerStyle={styles.list}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchData(); }} colors={[COLORS.primary]} />
         }
         ListHeaderComponent={
-          activeTrips.length > 0 ? (
-            <Text style={styles.sectionLabel}>Trajets actifs ({activeTrips.length})</Text>
+          activeTrip ? (
+            <View>
+              {/* Active trip card */}
+              <View style={styles.activeTripCard}>
+                <View style={styles.tripRouteRow}>
+                  <Ionicons name="radio-button-on" size={12} color={COLORS.success} />
+                  <Text style={styles.tripRoute}>{activeTrip.departure?.address}</Text>
+                  <Ionicons name="arrow-forward" size={14} color={COLORS.textLight} />
+                  <Text style={styles.tripRoute}>{activeTrip.destination?.address}</Text>
+                </View>
+                <View style={styles.tripMeta}>
+                  <Text style={styles.tripPrice}>{activeTrip.pricePerSeat} FCFA/place</Text>
+                  <Text style={styles.tripSeats}>
+                    {activeTrip.availableSeats}/{activeTrip.totalSeats} places
+                  </Text>
+                  <View style={[styles.tripStatusBadge, {
+                    backgroundColor: (isActive ? COLORS.success : isDeparted ? COLORS.accent : COLORS.textLight) + '20'
+                  }]}>
+                    <Text style={[styles.tripStatusText, {
+                      color: isActive ? COLORS.success : isDeparted ? COLORS.accent : COLORS.textLight
+                    }]}>
+                      {TRIP_STATUS_LABELS[activeTrip.status]}
+                    </Text>
+                  </View>
+                </View>
+
+                {/* Trip actions */}
+                <View style={styles.tripActions}>
+                  {isActive && (
+                    <TouchableOpacity style={styles.departBtn} onPress={handleDepart}>
+                      <Ionicons name="car" size={16} color="#FFF" />
+                      <Text style={styles.departBtnText}>Démarrer</Text>
+                    </TouchableOpacity>
+                  )}
+                  {isDeparted && (
+                    <TouchableOpacity style={styles.completeBtn} onPress={handleComplete}>
+                      <Ionicons name="checkmark-done" size={16} color="#FFF" />
+                      <Text style={styles.departBtnText}>Terminer</Text>
+                    </TouchableOpacity>
+                  )}
+                  {isActive && (
+                    <TouchableOpacity style={styles.cancelTripBtn} onPress={handleCancelTrip}>
+                      <Ionicons name="close" size={16} color={COLORS.error} />
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </View>
+
+              {/* Bookings header */}
+              <Text style={styles.sectionLabel}>
+                Réservations ({bookings.length})
+              </Text>
+            </View>
           ) : null
         }
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Ionicons name="car-outline" size={48} color={COLORS.border} />
-            <Text style={styles.emptyTitle}>Aucun trajet</Text>
-            <Text style={styles.emptyHint}>Créez un trajet pour commencer</Text>
-            <Button
-              title="Créer un trajet"
-              onPress={() => setShowCreate(true)}
-              style={{ marginTop: SPACING.md }}
-            />
-          </View>
+          !activeTrip ? (
+            <View style={styles.empty}>
+              <Ionicons name="time-outline" size={48} color={COLORS.border} />
+              <Text style={styles.emptyTitle}>En attente de réservations</Text>
+              <Text style={styles.emptyHint}>
+                Créez un trajet pour que les passagers puissent réserver
+              </Text>
+              <TouchableOpacity style={styles.createBtn} onPress={() => setShowCreate(true)}>
+                <Ionicons name="add-circle" size={20} color="#FFF" />
+                <Text style={styles.createBtnText}>Créer un trajet</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={styles.empty}>
+              <Ionicons name="people-outline" size={36} color={COLORS.border} />
+              <Text style={styles.emptyHint}>Aucune réservation pour le moment</Text>
+            </View>
+          )
         }
       />
 
@@ -394,25 +371,18 @@ const styles = StyleSheet.create({
   revenueLabel: { flex: 1, fontSize: 14, color: COLORS.text },
   revenueAmount: { fontSize: 18, fontWeight: '800', color: COLORS.success },
   list: { padding: SPACING.md },
-  sectionLabel: { fontSize: 14, fontWeight: '700', color: COLORS.textLight, marginBottom: SPACING.sm },
+  sectionLabel: { fontSize: 14, fontWeight: '700', color: COLORS.textLight, marginBottom: SPACING.sm, marginTop: SPACING.sm },
 
-  // Trip card
-  tripCard: {
+  // Active trip card
+  activeTripCard: {
     backgroundColor: COLORS.surface,
     borderRadius: 16,
-    marginBottom: SPACING.sm,
-    overflow: 'hidden',
+    padding: SPACING.md,
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
-  },
-  tripHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: SPACING.md,
-    gap: 8,
   },
   tripRouteRow: { flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
   tripRoute: { fontSize: 13, color: COLORS.text, fontWeight: '600', maxWidth: '42%' },
@@ -425,8 +395,7 @@ const styles = StyleSheet.create({
   tripActions: {
     flexDirection: 'row',
     gap: 8,
-    paddingHorizontal: SPACING.md,
-    paddingBottom: SPACING.sm,
+    marginTop: SPACING.sm,
   },
   departBtn: {
     flexDirection: 'row',
@@ -457,31 +426,26 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
   },
 
-  // Bookings list
-  bookingsList: {
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    padding: SPACING.sm,
-  },
-  noBookings: { textAlign: 'center', color: COLORS.textLight, paddingVertical: SPACING.md, fontSize: 13 },
-
   // Booking card
   bookingCard: {
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
     borderRadius: 12,
     padding: SPACING.sm,
     marginBottom: SPACING.xs,
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
   },
   bookingTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   passengerName: { fontSize: 14, fontWeight: '700', color: COLORS.text },
   passengerPhone: { fontSize: 12, color: COLORS.textLight, marginTop: 1 },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
   statusBadgeText: { fontSize: 11, fontWeight: '700' },
-
   bookingDetails: { marginTop: 6, gap: 3 },
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   detailText: { fontSize: 12, color: COLORS.text },
-
   bookingActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
   confirmBtn: {
     flexDirection: 'row',
@@ -514,5 +478,16 @@ const styles = StyleSheet.create({
 
   empty: { alignItems: 'center', marginTop: 60 },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text, marginTop: 12 },
-  emptyHint: { fontSize: 13, color: COLORS.textLight, marginTop: 4 },
+  emptyHint: { fontSize: 13, color: COLORS.textLight, marginTop: 4, textAlign: 'center', paddingHorizontal: 20 },
+  createBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginTop: SPACING.md,
+  },
+  createBtnText: { color: '#FFF', fontSize: 15, fontWeight: '700' },
 });

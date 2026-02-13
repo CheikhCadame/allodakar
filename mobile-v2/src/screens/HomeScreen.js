@@ -1,89 +1,65 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View, Text, FlatList, RefreshControl, TextInput,
-  TouchableOpacity, StyleSheet, AppState, Platform,
+  TouchableOpacity, StyleSheet, AppState, Platform, Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Location from 'expo-location';
-import * as IntentLauncher from 'expo-intent-launcher';
 import { COLORS, SPACING } from '../utils/theme';
 import { useAuth } from '../context/AuthContext';
 import { tripAPI } from '../services/api';
 import DriverCard from '../components/DriverCard';
 import BookingConfigModal from '../components/BookingConfigModal';
 
-const SORT_OPTIONS = [
-  { key: 'price', label: 'Prix', icon: 'cash-outline' },
-  { key: 'seats', label: 'Places', icon: 'people-outline' },
-  { key: 'time', label: 'Départ', icon: 'time-outline' },
-  { key: 'rating', label: 'Note', icon: 'star-outline' },
-];
-
 export default function HomeScreen({ navigation }) {
   const { user } = useAuth();
   const [drivers, setDrivers] = useState([]);
-  const [filtered, setFiltered] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState('price');
-  const [selectedTrip, setSelectedTrip] = useState(null);
-  const [modalVisible, setModalVisible] = useState(false);
-  const [location, setLocation] = useState(null);
 
-  // Détection appel → ouvrir modal automatiquement
+  // Modal de réservation
+  const [selectedDriver, setSelectedDriver] = useState(null);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [modalMode, setModalMode] = useState('direct'); // 'direct' ou 'after-call'
+
+  // Détection d'appel
+  const lastCalledDriver = useRef(null);
   const appState = useRef(AppState.currentState);
   const lastBackground = useRef(null);
 
+  // ── Détection retour d'appel ──
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
       if (appState.current === 'active' && nextState.match(/inactive|background/)) {
         lastBackground.current = Date.now();
       }
-      // Retour d'un appel court (< 3 min) → proposer réservation
       if (
         appState.current.match(/inactive|background/) &&
         nextState === 'active' &&
-        lastBackground.current
+        lastBackground.current &&
+        lastCalledDriver.current
       ) {
         const duration = Date.now() - lastBackground.current;
-        if (duration > 5000 && duration < 180000 && drivers.length > 0) {
-          // Court passage en background = probable appel téléphonique
-          setSelectedTrip(drivers[0]);
+        // Appel court (5s - 3min) → ouvrir modal après appel
+        if (duration > 5000 && duration < 180000) {
+          setSelectedDriver(lastCalledDriver.current);
+          setModalMode('after-call');
           setModalVisible(true);
+          lastCalledDriver.current = null;
         }
         lastBackground.current = null;
       }
       appState.current = nextState;
     });
     return () => sub.remove();
-  }, [drivers]);
-
-  // Obtenir la position
-  useEffect(() => {
-    (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return;
-      const loc = await Location.getCurrentPositionAsync({});
-      setLocation({ lat: loc.coords.latitude, lng: loc.coords.longitude });
-    })();
   }, []);
 
-  // Charger les chauffeurs
+  // ── Charger les chauffeurs ──
   const fetchDrivers = async () => {
     try {
-      const params = {};
-      if (location) {
-        params.lat = location.lat;
-        params.lng = location.lng;
-        params.radius = 30;
-      }
-      if (search.trim()) {
-        params.destination = search.trim();
-      }
-      const { data } = await tripAPI.getAvailableDrivers(params);
+      const { data } = await tripAPI.getAvailableDrivers();
       setDrivers(data.data || []);
     } catch (err) {
       console.log('Fetch drivers error:', err.message);
@@ -93,57 +69,53 @@ export default function HomeScreen({ navigation }) {
     }
   };
 
-  useFocusEffect(useCallback(() => { fetchDrivers(); }, [location]));
+  useFocusEffect(useCallback(() => { fetchDrivers(); }, []));
 
-  // Tri intelligent
-  useEffect(() => {
-    let sorted = [...drivers];
-    switch (sortBy) {
-      case 'price':
-        sorted.sort((a, b) => a.pricePerSeat - b.pricePerSeat);
-        break;
-      case 'seats':
-        sorted.sort((a, b) => b.availableSeats - a.availableSeats);
-        break;
-      case 'time':
-        sorted.sort((a, b) => {
-          if (a.isImmediate && !b.isImmediate) return -1;
-          if (!a.isImmediate && b.isImmediate) return 1;
-          if (a.departureTime && b.departureTime) return new Date(a.departureTime) - new Date(b.departureTime);
-          return 0;
-        });
-        break;
-      case 'rating':
-        sorted.sort((a, b) => (b.driver?.rating || 0) - (a.driver?.rating || 0));
-        break;
-    }
-    setFiltered(sorted);
-  }, [drivers, sortBy]);
-
-  // Recherche textuelle
+  // Recherche textuelle avec debounce
   useEffect(() => {
     const timer = setTimeout(() => { fetchDrivers(); }, 500);
     return () => clearTimeout(timer);
   }, [search]);
 
-  const onRefresh = () => {
-    setRefreshing(true);
-    fetchDrivers();
+  // ── Tri : sans heure en haut, complets en bas ──
+  const sortedDrivers = [...drivers]
+    .filter((d) => {
+      if (!search.trim()) return true;
+      const s = search.toLowerCase();
+      return (
+        d.firstName?.toLowerCase().includes(s) ||
+        d.lastName?.toLowerCase().includes(s) ||
+        d.departure?.address?.toLowerCase().includes(s) ||
+        d.destination?.address?.toLowerCase().includes(s)
+      );
+    })
+    .sort((a, b) => {
+      // Complets en bas
+      if (a.isFull && !b.isFull) return 1;
+      if (!a.isFull && b.isFull) return -1;
+      // Sans heure (disponibles) en haut
+      if (!a.hasSchedule && b.hasSchedule) return -1;
+      if (a.hasSchedule && !b.hasSchedule) return 1;
+      return 0;
+    });
+
+  // ── Appeler un chauffeur ──
+  const handleCallDriver = (driver) => {
+    if (!driver.phone) return;
+    lastCalledDriver.current = driver;
+    Linking.openURL(`tel:${driver.phone}`);
   };
 
-  const handleDriverPress = (trip) => {
-    setSelectedTrip(trip);
+  // ── Réserver directement (chauffeur avec heure) ──
+  const handleReserveDriver = (driver) => {
+    setSelectedDriver(driver);
+    setModalMode('direct');
     setModalVisible(true);
   };
 
-  const handleCallDriver = (trip) => {
-    const phone = trip.driver?.phone;
-    if (!phone) return;
-    if (Platform.OS === 'android') {
-      IntentLauncher.startActivityAsync('android.intent.action.DIAL', {
-        data: `tel:${phone}`,
-      }).catch(() => {});
-    }
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchDrivers();
   };
 
   return (
@@ -159,7 +131,7 @@ export default function HomeScreen({ navigation }) {
         <Ionicons name="search" size={18} color={COLORS.textLight} />
         <TextInput
           style={styles.searchInput}
-          placeholder="Rechercher une destination..."
+          placeholder="Rechercher un chauffeur, destination..."
           placeholderTextColor={COLORS.textLight}
           value={search}
           onChangeText={setSearch}
@@ -171,34 +143,15 @@ export default function HomeScreen({ navigation }) {
         )}
       </View>
 
-      {/* Sort chips */}
-      <View style={styles.sortRow}>
-        {SORT_OPTIONS.map((opt) => (
-          <TouchableOpacity
-            key={opt.key}
-            style={[styles.sortChip, sortBy === opt.key && styles.sortChipActive]}
-            onPress={() => setSortBy(opt.key)}
-          >
-            <Ionicons
-              name={opt.icon}
-              size={14}
-              color={sortBy === opt.key ? '#FFF' : COLORS.textLight}
-            />
-            <Text style={[styles.sortText, sortBy === opt.key && styles.sortTextActive]}>
-              {opt.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
       {/* Driver list */}
       <FlatList
-        data={filtered}
+        data={sortedDrivers}
         keyExtractor={(item) => item._id}
         renderItem={({ item }) => (
           <DriverCard
-            trip={item}
-            onPress={() => handleDriverPress(item)}
+            driver={item}
+            onCall={handleCallDriver}
+            onReserve={handleReserveDriver}
           />
         )}
         contentContainerStyle={styles.list}
@@ -216,12 +169,15 @@ export default function HomeScreen({ navigation }) {
         }
       />
 
-      {/* Booking Modal */}
+      {/* Booking Modal - 2 modes */}
       <BookingConfigModal
         visible={modalVisible}
-        trip={selectedTrip}
-        onClose={() => { setModalVisible(false); setSelectedTrip(null); }}
+        driver={selectedDriver}
+        mode={modalMode}
+        onClose={() => { setModalVisible(false); setSelectedDriver(null); }}
         onBooked={() => {
+          setModalVisible(false);
+          setSelectedDriver(null);
           fetchDrivers();
           navigation.navigate('Trips');
         }}
@@ -252,27 +208,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   searchInput: { flex: 1, fontSize: 15, color: COLORS.text },
-  sortRow: {
-    flexDirection: 'row',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    gap: 8,
-  },
-  sortChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  sortChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  sortText: { fontSize: 12, fontWeight: '600', color: COLORS.textLight },
-  sortTextActive: { color: '#FFF' },
-  list: { paddingHorizontal: SPACING.md, paddingBottom: 20 },
+  list: { paddingHorizontal: SPACING.md, paddingTop: SPACING.md, paddingBottom: 20 },
   empty: { alignItems: 'center', marginTop: 80 },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text, marginTop: 12 },
   emptyHint: { fontSize: 13, color: COLORS.textLight, marginTop: 4 },

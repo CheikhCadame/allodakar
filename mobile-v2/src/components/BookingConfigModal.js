@@ -1,42 +1,64 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View, Text, Modal, TouchableOpacity, ScrollView,
   StyleSheet, Alert, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING } from '../utils/theme';
-import { bookingAPI } from '../services/api';
+import { bookingAPI, tripAPI } from '../services/api';
 import Input from './Input';
 
-export default function BookingConfigModal({ visible, trip, onClose, onBooked }) {
+/**
+ * Modal de réservation avec 2 modes :
+ * - "direct" : chauffeur avec heure programmée → heure en lecture seule, réservation sur trip existant
+ * - "after-call" : chauffeur sans heure → demande l'heure au passager, crée un trip si besoin
+ */
+export default function BookingConfigModal({ visible, driver, mode = 'direct', onClose, onBooked }) {
   const [seats, setSeats] = useState(1);
   const [quarter, setQuarter] = useState('');
   const [destArea, setDestArea] = useState('');
   const [hasLuggage, setHasLuggage] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  if (!trip) return null;
+  // Mode after-call : heure convenue avec le chauffeur
+  const [agreedHour, setAgreedHour] = useState('');
+  const [agreedMinute, setAgreedMinute] = useState('');
 
-  const maxSeats = Math.min(trip.availableSeats, 4);
-  const totalPrice = seats * trip.pricePerSeat;
+  useEffect(() => {
+    if (visible) reset();
+  }, [visible]);
+
+  if (!driver) return null;
+
+  const hasTrip = driver.hasSchedule && driver.tripId;
+  const maxSeats = hasTrip ? Math.min(driver.availableSeats, 4) : 4;
+  const pricePerSeat = driver.pricePerSeat || 0;
+  const totalPrice = seats * pricePerSeat;
 
   const handleBook = async () => {
     if (!quarter.trim()) return Alert.alert('Erreur', 'Indiquez votre quartier de départ');
     if (!destArea.trim()) return Alert.alert('Erreur', 'Indiquez votre zone de destination');
 
+    if (mode === 'after-call' && !hasTrip) {
+      // Pas de trip existant → on crée juste la réservation sur le trip du chauffeur
+      // Si le chauffeur n'a pas de trip, on ne peut pas réserver (il doit créer son trip)
+      return Alert.alert(
+        'Pas de trajet',
+        "Ce chauffeur n'a pas encore de trajet actif. Rappelez-le pour qu'il crée son trajet depuis l'app."
+      );
+    }
+
     setLoading(true);
     try {
-      const { data } = await bookingAPI.create({
-        tripId: trip._id,
+      await bookingAPI.create({
+        tripId: driver.tripId,
         seats,
         passengerQuarter: quarter.trim(),
         destinationArea: destArea.trim(),
         hasLuggage,
       });
       Alert.alert('Réservation envoyée', 'Le chauffeur va confirmer votre réservation.');
-      onBooked?.(data.data);
-      reset();
-      onClose();
+      onBooked?.();
     } catch (err) {
       Alert.alert('Erreur', err.response?.data?.message || 'Impossible de réserver');
     } finally {
@@ -49,6 +71,8 @@ export default function BookingConfigModal({ visible, trip, onClose, onBooked })
     setQuarter('');
     setDestArea('');
     setHasLuggage(false);
+    setAgreedHour('');
+    setAgreedMinute('');
   };
 
   return (
@@ -60,7 +84,9 @@ export default function BookingConfigModal({ visible, trip, onClose, onBooked })
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             {/* Header */}
             <View style={styles.header}>
-              <Text style={styles.title}>Réserver une place</Text>
+              <Text style={styles.title}>
+                {mode === 'after-call' ? 'Réserver après appel' : 'Réserver une place'}
+              </Text>
               <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <Ionicons name="close" size={24} color={COLORS.textLight} />
               </TouchableOpacity>
@@ -71,29 +97,38 @@ export default function BookingConfigModal({ visible, trip, onClose, onBooked })
               <Ionicons name="person-circle" size={36} color={COLORS.primary} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.driverName}>
-                  {trip.driver?.firstName} {trip.driver?.lastName}
+                  {driver.firstName} {driver.lastName}
                 </Text>
-                <Text style={styles.routeSmall}>
-                  {trip.departure?.address} → {trip.destination?.address}
-                </Text>
+                {driver.departure && (
+                  <Text style={styles.routeSmall}>
+                    {driver.departure.address} → {driver.destination?.address}
+                  </Text>
+                )}
               </View>
             </View>
 
             {/* Departure time info */}
             <View style={styles.timeCard}>
-              {trip.departureTime ? (
+              {mode === 'direct' && driver.departureTime ? (
                 <>
                   <Ionicons name="time" size={18} color={COLORS.accent} />
                   <Text style={styles.timeText}>
-                    Départ prévu : {new Date(trip.departureTime).toLocaleString('fr-FR', {
+                    Départ : {new Date(driver.departureTime).toLocaleString('fr-FR', {
                       day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
                     })}
                   </Text>
                 </>
-              ) : (
+              ) : mode === 'direct' ? (
                 <>
                   <Ionicons name="flash" size={18} color={COLORS.success} />
                   <Text style={[styles.timeText, { color: COLORS.success }]}>Départ immédiat</Text>
+                </>
+              ) : (
+                <>
+                  <Ionicons name="call" size={18} color={COLORS.success} />
+                  <Text style={[styles.timeText, { color: COLORS.success }]}>
+                    Heure convenue par téléphone
+                  </Text>
                 </>
               )}
             </View>
@@ -123,7 +158,7 @@ export default function BookingConfigModal({ visible, trip, onClose, onBooked })
                   </Text>
                 </TouchableOpacity>
               ))}
-              <Text style={styles.seatsInfo}>{trip.availableSeats} dispo</Text>
+              {hasTrip && <Text style={styles.seatsInfo}>{driver.availableSeats} dispo</Text>}
             </View>
 
             {/* Quarter */}
@@ -159,26 +194,32 @@ export default function BookingConfigModal({ visible, trip, onClose, onBooked })
             </TouchableOpacity>
 
             {/* Price summary */}
-            <View style={styles.priceCard}>
-              <View style={styles.priceRow}>
-                <Text style={styles.priceLabel}>
-                  {seats} place{seats > 1 ? 's' : ''} x {trip.pricePerSeat} FCFA
-                </Text>
-                <Text style={styles.priceTotal}>{totalPrice} FCFA</Text>
+            {pricePerSeat > 0 && (
+              <View style={styles.priceCard}>
+                <View style={styles.priceRow}>
+                  <Text style={styles.priceLabel}>
+                    {seats} place{seats > 1 ? 's' : ''} x {pricePerSeat} FCFA
+                  </Text>
+                  <Text style={styles.priceTotal}>{totalPrice} FCFA</Text>
+                </View>
               </View>
-            </View>
+            )}
 
             {/* Book button */}
             <TouchableOpacity
-              style={[styles.bookBtn, loading && { opacity: 0.6 }]}
+              style={[styles.bookBtn, (loading || !hasTrip) && { opacity: 0.6 }]}
               onPress={handleBook}
-              disabled={loading}
+              disabled={loading || !hasTrip}
               activeOpacity={0.8}
             >
               {loading ? (
                 <ActivityIndicator color="#FFF" />
+              ) : !hasTrip ? (
+                <Text style={styles.bookBtnText}>Pas de trajet actif</Text>
               ) : (
-                <Text style={styles.bookBtnText}>Réserver pour {totalPrice} FCFA</Text>
+                <Text style={styles.bookBtnText}>
+                  {totalPrice > 0 ? `Réserver pour ${totalPrice} FCFA` : 'Réserver'}
+                </Text>
               )}
             </TouchableOpacity>
           </ScrollView>
