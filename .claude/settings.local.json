@@ -14,7 +14,15 @@
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(eas build:view:*)",
-      "WebFetch(domain:job-logs.eascdn.net)"
+      "WebFetch(domain:job-logs.eascdn.net)",
+      "Bash(ipconfig:*)",
+      "Bash(findstr:*)",
+      "Bash(netsh advfirewall firewall add rule:*)",
+      "Bash(netstat:*)",
+      "Bash(taskkill:*)",
+      "Bash(cmd //c \"taskkill /PID 16600 /F\")",
+      "Bash(curl:*)",
+      "Bash(cmd //c:*)"
     ]
   }
 }
