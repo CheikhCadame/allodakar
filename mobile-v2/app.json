@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "Allo Dakar",
+    "slug": "allo-dakar",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "allodakar",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1A237E"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.allodakar.mobile",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Allo Dakar utilise votre position pour trouver des chauffeurs à proximité.",
+        "NSLocationAlwaysUsageDescription": "Allo Dakar utilise votre position pour le suivi des courses."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1A237E"
+      },
+      "package": "com.allodakar.mobile",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allo Dakar utilise votre position pour le suivi des courses."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#1A237E"
+        }
+      ],
+      "expo-font",
+      "expo-secure-store"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "ce9cef48-e059-486b-9e51-fd718c95c3d4"
+      }
+    },
+    "owner": "gutssseu"
+  }
+}
