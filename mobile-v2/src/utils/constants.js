@@ -1,5 +1,8 @@
 // Mettre à jour avec l'URL cloudflared tunnel + /api
-export const API_BASE_URL = 'https://drawn-wave-pursuit-eat.trycloudflare.com/api';
+export const API_BASE_URL = 'https://weddings-counties-prints-belongs.trycloudflare.com/api';
+
+// Prix fixe par place — NON MODIFIABLE
+export const PRICE_PER_SEAT = 5000;
 
 export const TRIP_STATUSES = {
   ACTIVE: 'active',

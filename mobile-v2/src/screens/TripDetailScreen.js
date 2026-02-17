@@ -2,21 +2,26 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, Alert, StyleSheet, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING } from '../utils/theme';
+import { SPACING } from '../utils/theme';
+import { useTheme } from '../context/ThemeContext';
 import { bookingAPI } from '../services/api';
 import { BOOKING_STATUS_LABELS } from '../utils/constants';
 import Button from '../components/Button';
 
-const STATUS_COLORS = {
+const getStatusColors = (C) => ({
   pending: '#F59E0B',
   confirmed: '#3B82F6',
-  refused: COLORS.error,
-  cancelled: COLORS.textLight,
-  completed: COLORS.success,
-  no_show: COLORS.error,
-};
+  refused: C.error,
+  cancelled: C.textLight,
+  completed: C.success,
+  no_show: C.error,
+});
 
 export default function TripDetailScreen({ route, navigation }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
+  const STATUS_COLORS = getStatusColors(colors);
+
   const { bookingId } = route.params;
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -81,7 +86,7 @@ export default function TripDetailScreen({ route, navigation }) {
     );
   }
 
-  const statusColor = STATUS_COLORS[booking.status] || COLORS.textLight;
+  const statusColor = STATUS_COLORS[booking.status] || colors.textLight;
   const canCancel = ['pending', 'confirmed'].includes(booking.status);
   const canRate = booking.status === 'completed' && !booking.rating?.score;
 
@@ -90,7 +95,7 @@ export default function TripDetailScreen({ route, navigation }) {
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* Header */}
         <View style={styles.header}>
-          <Ionicons name="arrow-back" size={24} color={COLORS.text} onPress={() => navigation.goBack()} />
+          <Ionicons name="arrow-back" size={24} color={colors.text} onPress={() => navigation.goBack()} />
           <Text style={styles.title}>Détail réservation</Text>
         </View>
 
@@ -106,12 +111,12 @@ export default function TripDetailScreen({ route, navigation }) {
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Itinéraire</Text>
           <View style={styles.routeRow}>
-            <Ionicons name="radio-button-on" size={14} color={COLORS.success} />
+            <Ionicons name="radio-button-on" size={14} color={colors.success} />
             <Text style={styles.routeText}>{booking.passengerQuarter}</Text>
           </View>
           <View style={styles.routeLine} />
           <View style={styles.routeRow}>
-            <Ionicons name="location" size={14} color={COLORS.error} />
+            <Ionicons name="location" size={14} color={colors.error} />
             <Text style={styles.routeText}>{booking.destinationArea}</Text>
           </View>
         </View>
@@ -119,24 +124,24 @@ export default function TripDetailScreen({ route, navigation }) {
         {/* Details */}
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Informations</Text>
-          <InfoRow label="Places" value={`${booking.seats}`} />
-          <InfoRow label="Bagages" value={booking.hasLuggage ? 'Oui' : 'Non'} />
-          <InfoRow label="Prix/place" value={`${booking.trip?.pricePerSeat || '-'} FCFA`} />
-          <InfoRow label="Total" value={`${booking.price} FCFA`} />
+          <InfoRow label="Places" value={`${booking.seats}`} styles={styles} />
+          <InfoRow label="Bagages" value={booking.hasLuggage ? 'Oui' : 'Non'} styles={styles} />
+          <InfoRow label="Prix/place" value={`${booking.trip?.pricePerSeat || '-'} FCFA`} styles={styles} />
+          <InfoRow label="Total" value={`${booking.price} FCFA`} styles={styles} />
         </View>
 
         {/* Driver */}
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Chauffeur</Text>
           <View style={styles.driverRow}>
-            <Ionicons name="person-circle" size={40} color={COLORS.primary} />
+            <Ionicons name="person-circle" size={40} color={colors.primary} />
             <View style={{ flex: 1 }}>
               <Text style={styles.driverName}>
                 {booking.driver?.firstName} {booking.driver?.lastName}
               </Text>
               <Text style={styles.driverPhone}>{booking.driver?.phone}</Text>
             </View>
-            {['confirmed', 'pending'].includes(booking.status) && (
+            {booking.driver?.phone && (
               <Button title="Appeler" variant="outline" onPress={callDriver} style={styles.callBtn} />
             )}
           </View>
@@ -177,7 +182,7 @@ export default function TripDetailScreen({ route, navigation }) {
             variant="outline"
             onPress={handleCancel}
             style={{ marginTop: SPACING.md }}
-            textStyle={{ color: COLORS.error }}
+            textStyle={{ color: colors.error }}
           />
         )}
       </ScrollView>
@@ -185,7 +190,7 @@ export default function TripDetailScreen({ route, navigation }) {
   );
 }
 
-function InfoRow({ label, value }) {
+function InfoRow({ label, value, styles }) {
   return (
     <View style={styles.infoRow}>
       <Text style={styles.infoLabel}>{label}</Text>
@@ -194,14 +199,14 @@ function InfoRow({ label, value }) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (C) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.background },
   scroll: { padding: SPACING.md },
-  loadingText: { textAlign: 'center', marginTop: 40, color: COLORS.textLight },
+  loadingText: { textAlign: 'center', marginTop: 40, color: C.textLight },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: SPACING.lg },
-  title: { fontSize: 20, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: 20, fontWeight: '800', color: C.text },
   statusCard: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: C.surface,
     borderRadius: 16,
     padding: SPACING.md,
     marginBottom: SPACING.md,
@@ -211,30 +216,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   statusText: { fontSize: 16, fontWeight: '700' },
-  statusPrice: { fontSize: 22, fontWeight: '900', color: COLORS.primary },
+  statusPrice: { fontSize: 22, fontWeight: '900', color: C.primary },
   card: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: C.surface,
     borderRadius: 16,
     padding: SPACING.md,
     marginBottom: SPACING.md,
     elevation: 1,
   },
-  sectionTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text, marginBottom: SPACING.sm },
+  sectionTitle: { fontSize: 15, fontWeight: '700', color: C.text, marginBottom: SPACING.sm },
   routeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  routeLine: { width: 1, height: 14, backgroundColor: COLORS.border, marginLeft: 7 },
-  routeText: { flex: 1, fontSize: 14, color: COLORS.text },
+  routeLine: { width: 1, height: 14, backgroundColor: C.border, marginLeft: 7 },
+  routeText: { flex: 1, fontSize: 14, color: C.text },
   infoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: C.border,
   },
-  infoLabel: { fontSize: 14, color: COLORS.textLight },
-  infoValue: { fontSize: 14, fontWeight: '600', color: COLORS.text },
+  infoLabel: { fontSize: 14, color: C.textLight },
+  infoValue: { fontSize: 14, fontWeight: '600', color: C.text },
   driverRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  driverName: { fontSize: 15, fontWeight: '700', color: COLORS.text },
-  driverPhone: { fontSize: 13, color: COLORS.textLight, marginTop: 2 },
+  driverName: { fontSize: 15, fontWeight: '700', color: C.text },
+  driverPhone: { fontSize: 13, color: C.textLight, marginTop: 2 },
   callBtn: { height: 36, paddingHorizontal: 14 },
   starsRow: { flexDirection: 'row', justifyContent: 'center' },
   ratingDisplay: { fontSize: 28, color: '#F59E0B', textAlign: 'center' },

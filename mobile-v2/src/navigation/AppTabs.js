@@ -2,7 +2,8 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../utils/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 
 import HomeScreen from '../screens/HomeScreen';
@@ -11,11 +12,14 @@ import TripDetailScreen from '../screens/TripDetailScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import DriverDashboard from '../screens/DriverDashboard';
 import BecomeDriverScreen from '../screens/BecomeDriverScreen';
+import HelpScreen from '../screens/HelpScreen';
+import SettingsScreen from '../screens/SettingsScreen';
 
 const Tab = createBottomTabNavigator();
 const HomeStack = createNativeStackNavigator();
 const TripsStack = createNativeStackNavigator();
 const ProfileStack = createNativeStackNavigator();
+const DriverStack = createNativeStackNavigator();
 
 function HomeStackScreen() {
   return (
@@ -39,7 +43,23 @@ function ProfileStackScreen() {
     <ProfileStack.Navigator screenOptions={{ headerShown: false }}>
       <ProfileStack.Screen name="ProfileMain" component={ProfileScreen} />
       <ProfileStack.Screen name="BecomeDriver" component={BecomeDriverScreen} />
+      <ProfileStack.Screen name="Help" component={HelpScreen} />
+      <ProfileStack.Screen name="Settings" component={SettingsScreen} />
     </ProfileStack.Navigator>
+  );
+}
+
+function DriverStackScreen() {
+  return (
+    <DriverStack.Navigator screenOptions={{ headerShown: false }}>
+      <DriverStack.Screen name="DriverMain" component={DriverDashboard} />
+      <DriverStack.Screen name="Profile" component={ProfileScreen} />
+      <DriverStack.Screen name="BecomeDriver" component={BecomeDriverScreen} />
+      <DriverStack.Screen name="Help" component={HelpScreen} />
+      <DriverStack.Screen name="Settings" component={SettingsScreen} />
+      <DriverStack.Screen name="TripsList" component={TripsScreen} />
+      <DriverStack.Screen name="TripDetail" component={TripDetailScreen} />
+    </DriverStack.Navigator>
   );
 }
 
@@ -52,7 +72,14 @@ const ICONS = {
 
 export default function AppTabs() {
   const { user } = useAuth();
+  const { colors } = useTheme();
   const isDriver = user?.roles?.includes('driver');
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 10);
+
+  if (isDriver) {
+    return <DriverStackScreen />;
+  }
 
   return (
     <Tab.Navigator
@@ -60,24 +87,22 @@ export default function AppTabs() {
         headerShown: false,
         tabBarIcon: ({ focused, color, size }) => {
           const icon = ICONS[route.name];
-          return <Ionicons name={focused ? icon.focused : icon.unfocused} size={size} color={color} />;
+          return <Ionicons name={focused ? icon.focused : icon.unfocused} size={26} color={color} />;
         },
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: COLORS.textLight,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textLight,
         tabBarStyle: {
-          backgroundColor: COLORS.surface,
-          borderTopColor: COLORS.border,
-          paddingBottom: 5,
-          height: 60,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          paddingBottom: bottomPadding,
+          paddingTop: 6,
+          height: 60 + bottomPadding,
         },
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
       })}
     >
       <Tab.Screen name="Home" component={HomeStackScreen} options={{ tabBarLabel: 'Accueil' }} />
       <Tab.Screen name="Trips" component={TripsStackScreen} options={{ tabBarLabel: 'Réservations' }} />
-      {isDriver && (
-        <Tab.Screen name="Driver" component={DriverDashboard} options={{ tabBarLabel: 'Chauffeur' }} />
-      )}
       <Tab.Screen name="Profile" component={ProfileStackScreen} options={{ tabBarLabel: 'Profil' }} />
     </Tab.Navigator>
   );

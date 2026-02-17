@@ -1,10 +1,10 @@
 import { Animated } from 'react-native';
 
-export const COLORS = {
-  primary: '#1A237E',
-  secondary: '#283593',
+export const LIGHT_COLORS = {
+  primary: '#0f49bd',
+  secondary: '#1a5cd4',
   accent: '#FF6D00',
-  background: '#F5F5F5',
+  background: '#f6f6f8',
   surface: '#FFFFFF',
   text: '#1A1A2E',
   textLight: '#6B7280',
@@ -15,7 +15,29 @@ export const COLORS = {
   warning: '#F59E0B',
   border: '#E5E7EB',
   shadow: '#000000',
+  statusBar: 'dark',
 };
+
+export const DARK_COLORS = {
+  primary: '#5B8DEF',
+  secondary: '#6B9DF5',
+  accent: '#FF8F00',
+  background: '#121212',
+  surface: '#1E1E1E',
+  text: '#E0E0E0',
+  textLight: '#9E9E9E',
+  textOnPrimary: '#FFFFFF',
+  textOnAccent: '#FFFFFF',
+  success: '#34D399',
+  error: '#F87171',
+  warning: '#FBBF24',
+  border: '#333333',
+  shadow: '#000000',
+  statusBar: 'light',
+};
+
+// Backward compat — default to light
+export const COLORS = LIGHT_COLORS;
 
 export const SPACING = {
   xs: 4,
@@ -31,53 +53,6 @@ export const RADII = {
   lg: 20,
   xl: 24,
   full: 9999,
-};
-
-export const CARD_STYLES = {
-  backgroundColor: COLORS.surface,
-  borderRadius: RADII.lg,
-  shadowColor: COLORS.shadow,
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.08,
-  shadowRadius: 12,
-  elevation: 3,
-  padding: 16,
-};
-
-export const MODAL_STYLES = {
-  backgroundColor: COLORS.surface,
-  borderTopLeftRadius: 28,
-  borderTopRightRadius: 28,
-  padding: 20,
-};
-
-export const BUTTON_STYLES = {
-  primary: {
-    backgroundColor: COLORS.primary,
-    borderRadius: RADII.lg,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  accent: {
-    backgroundColor: COLORS.accent,
-    borderRadius: RADII.lg,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  outline: {
-    backgroundColor: 'transparent',
-    borderRadius: RADII.lg,
-    borderWidth: 1.5,
-    borderColor: COLORS.primary,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 };
 
 // ── Animations ──

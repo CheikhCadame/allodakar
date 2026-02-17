@@ -1,17 +1,20 @@
 import React, { useState } from 'react';
 import { View, Text, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { COLORS, SPACING } from '../utils/theme';
+import { SPACING } from '../utils/theme';
+import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import Input from '../components/Input';
 import Button from '../components/Button';
 
 export default function LoginScreen({ navigation }) {
+  const { colors } = useTheme();
   const { login } = useAuth();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const styles = createStyles(colors);
 
   const handleLogin = async () => {
     if (!phone || !password) return setError('Veuillez remplir tous les champs');
@@ -69,11 +72,11 @@ export default function LoginScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (C) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.background },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: SPACING.xl },
   header: { alignItems: 'center', marginBottom: SPACING.xl },
-  logo: { fontSize: 36, fontWeight: '900', color: COLORS.primary },
-  subtitle: { fontSize: 16, color: COLORS.textLight, marginTop: 8 },
-  error: { color: COLORS.error, textAlign: 'center', marginBottom: SPACING.md, fontSize: 14 },
+  logo: { fontSize: 36, fontWeight: '900', color: C.primary },
+  subtitle: { fontSize: 16, color: C.textLight, marginTop: 8 },
+  error: { color: C.error, textAlign: 'center', marginBottom: SPACING.md, fontSize: 14 },
 });

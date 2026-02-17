@@ -1,5 +1,6 @@
 const asyncHandler = require('express-async-handler');
 const User = require('../models/User');
+const Booking = require('../models/Booking');
 
 // PUT /api/users/profile
 const updateProfile = asyncHandler(async (req, res) => {
@@ -34,4 +35,35 @@ const updatePushToken = asyncHandler(async (req, res) => {
   res.json({ message: 'Push token mis à jour' });
 });
 
-module.exports = { updateProfile, becomeDriver, updatePushToken };
+// GET /api/users/stats
+const getProfileStats = asyncHandler(async (req, res) => {
+  const userId = req.user._id;
+  const user = await User.findById(userId);
+
+  const [bookingStats] = await Booking.aggregate([
+    { $match: { passenger: userId, status: 'completed' } },
+    {
+      $group: {
+        _id: null,
+        totalTrips: { $sum: 1 },
+        avgRating: { $avg: '$rating.score' },
+      },
+    },
+  ]);
+
+  const stats = bookingStats || { totalTrips: 0, avgRating: null };
+  const createdAt = user.createdAt || new Date();
+  const years = Math.max(0, Math.floor((Date.now() - new Date(createdAt).getTime()) / (365.25 * 24 * 60 * 60 * 1000)));
+  const yearLabel = years < 1 ? 'Nouveau' : String(years);
+
+  res.json({
+    success: true,
+    data: {
+      totalTrips: stats.totalTrips,
+      avgRating: stats.avgRating ? Math.round(stats.avgRating * 10) / 10 : null,
+      years: yearLabel,
+    },
+  });
+});
+
+module.exports = { updateProfile, becomeDriver, updatePushToken, getProfileStats };

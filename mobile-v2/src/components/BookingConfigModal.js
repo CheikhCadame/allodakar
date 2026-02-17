@@ -4,59 +4,78 @@ import {
   StyleSheet, Alert, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING } from '../utils/theme';
-import { bookingAPI, tripAPI } from '../services/api';
-import Input from './Input';
+import { SPACING } from '../utils/theme';
+import { useTheme } from '../context/ThemeContext';
+import { bookingAPI } from '../services/api';
+import { THIES_QUARTERS, DAKAR_DEPARTMENTS } from '../data/locations';
+import { PRICE_PER_SEAT } from '../utils/constants';
+import SelectModal from './SelectModal';
 
-/**
- * Modal de réservation avec 2 modes :
- * - "direct" : chauffeur avec heure programmée → heure en lecture seule, réservation sur trip existant
- * - "after-call" : chauffeur sans heure → demande l'heure au passager, crée un trip si besoin
- */
+// Heures (5h-22h) et minutes
+const HOURS = Array.from({ length: 18 }, (_, i) => `${String(i + 5).padStart(2, '0')}h`);
+const MINUTES = ['00', '15', '30', '45'];
+
 export default function BookingConfigModal({ visible, driver, mode = 'direct', onClose, onBooked }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
+
   const [seats, setSeats] = useState(1);
   const [quarter, setQuarter] = useState('');
   const [destArea, setDestArea] = useState('');
   const [hasLuggage, setHasLuggage] = useState(false);
   const [loading, setLoading] = useState(false);
-
-  // Mode after-call : heure convenue avec le chauffeur
   const [agreedHour, setAgreedHour] = useState('');
   const [agreedMinute, setAgreedMinute] = useState('');
+  const [selectedDay, setSelectedDay] = useState('today'); // 'today' | 'tomorrow'
 
   useEffect(() => {
     if (visible) reset();
   }, [visible]);
 
-  if (!driver) return null;
+  if (!visible || !driver) return null;
 
   const hasTrip = driver.hasSchedule && driver.tripId;
   const maxSeats = hasTrip ? Math.min(driver.availableSeats, 4) : 4;
-  const pricePerSeat = driver.pricePerSeat || 0;
-  const totalPrice = seats * pricePerSeat;
+  const totalPrice = seats * PRICE_PER_SEAT;
+  const needsTimePicker = mode === 'after-call' && !hasTrip;
+
+  // Labels pour aujourd'hui/demain
+  const today = new Date();
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const formatDay = (d) => d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+  const todayLabel = formatDay(today);
+  const tomorrowLabel = formatDay(tomorrow);
 
   const handleBook = async () => {
-    if (!quarter.trim()) return Alert.alert('Erreur', 'Indiquez votre quartier de départ');
-    if (!destArea.trim()) return Alert.alert('Erreur', 'Indiquez votre zone de destination');
+    if (!quarter) return Alert.alert('Erreur', 'Sélectionnez votre quartier de départ');
+    if (!destArea) return Alert.alert('Erreur', 'Sélectionnez votre zone de destination');
 
-    if (mode === 'after-call' && !hasTrip) {
-      // Pas de trip existant → on crée juste la réservation sur le trip du chauffeur
-      // Si le chauffeur n'a pas de trip, on ne peut pas réserver (il doit créer son trip)
-      return Alert.alert(
-        'Pas de trajet',
-        "Ce chauffeur n'a pas encore de trajet actif. Rappelez-le pour qu'il crée son trajet depuis l'app."
-      );
+    if (needsTimePicker) {
+      if (!agreedHour || !agreedMinute) {
+        return Alert.alert('Erreur', "Indiquez l'heure de départ convenue");
+      }
     }
 
     setLoading(true);
     try {
-      await bookingAPI.create({
-        tripId: driver.tripId,
+      const payload = {
+        driverId: driver._id,
         seats,
-        passengerQuarter: quarter.trim(),
-        destinationArea: destArea.trim(),
+        passengerQuarter: quarter,
+        destinationArea: destArea,
         hasLuggage,
-      });
+      };
+
+      if (needsTimePicker && agreedHour && agreedMinute) {
+        const hourNum = parseInt(agreedHour.replace('h', ''));
+        const minNum = parseInt(agreedMinute);
+        const baseDate = selectedDay === 'tomorrow' ? tomorrow : today;
+        const depTime = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), hourNum, minNum);
+        payload.departureTime = depTime.toISOString();
+      }
+
+      await bookingAPI.create(payload);
       Alert.alert('Réservation envoyée', 'Le chauffeur va confirmer votre réservation.');
       onBooked?.();
     } catch (err) {
@@ -73,10 +92,11 @@ export default function BookingConfigModal({ visible, driver, mode = 'direct', o
     setHasLuggage(false);
     setAgreedHour('');
     setAgreedMinute('');
+    setSelectedDay('today');
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={styles.container}>
           <View style={styles.handle} />
@@ -88,22 +108,16 @@ export default function BookingConfigModal({ visible, driver, mode = 'direct', o
                 {mode === 'after-call' ? 'Réserver après appel' : 'Réserver une place'}
               </Text>
               <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                <Ionicons name="close" size={24} color={COLORS.textLight} />
+                <Ionicons name="close" size={24} color={colors.textLight} />
               </TouchableOpacity>
             </View>
 
             {/* Driver info */}
             <View style={styles.driverRow}>
-              <Ionicons name="person-circle" size={36} color={COLORS.primary} />
+              <Ionicons name="person-circle" size={36} color={colors.primary} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.driverName}>
-                  {driver.firstName} {driver.lastName}
-                </Text>
-                {driver.departure && (
-                  <Text style={styles.routeSmall}>
-                    {driver.departure.address} → {driver.destination?.address}
-                  </Text>
-                )}
+                <Text style={styles.driverName}>{driver.firstName} {driver.lastName}</Text>
+                <Text style={styles.routeSmall}>Thiès → Dakar</Text>
               </View>
             </View>
 
@@ -111,27 +125,96 @@ export default function BookingConfigModal({ visible, driver, mode = 'direct', o
             <View style={styles.timeCard}>
               {mode === 'direct' && driver.departureTime ? (
                 <>
-                  <Ionicons name="time" size={18} color={COLORS.accent} />
+                  <Ionicons name="time" size={18} color={colors.accent} />
                   <Text style={styles.timeText}>
                     Départ : {new Date(driver.departureTime).toLocaleString('fr-FR', {
                       day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
                     })}
                   </Text>
                 </>
-              ) : mode === 'direct' ? (
+              ) : mode === 'after-call' ? (
                 <>
-                  <Ionicons name="flash" size={18} color={COLORS.success} />
-                  <Text style={[styles.timeText, { color: COLORS.success }]}>Départ immédiat</Text>
-                </>
-              ) : (
-                <>
-                  <Ionicons name="call" size={18} color={COLORS.success} />
-                  <Text style={[styles.timeText, { color: COLORS.success }]}>
+                  <Ionicons name="call" size={18} color={colors.success} />
+                  <Text style={[styles.timeText, { color: colors.success }]}>
                     Heure convenue par téléphone
                   </Text>
                 </>
+              ) : (
+                <>
+                  <Ionicons name="flash" size={18} color={colors.success} />
+                  <Text style={[styles.timeText, { color: colors.success }]}>Disponible</Text>
+                </>
               )}
             </View>
+
+            {/* Date + Time picker for after-call mode */}
+            {needsTimePicker && (
+              <View style={styles.timePickerSection}>
+                {/* Day selector: Aujourd'hui / Demain */}
+                <Text style={styles.label}>Jour de départ</Text>
+                <View style={styles.dayRow}>
+                  <TouchableOpacity
+                    style={[styles.dayBtn, selectedDay === 'today' && styles.dayBtnActive]}
+                    onPress={() => setSelectedDay('today')}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons
+                      name="today-outline"
+                      size={16}
+                      color={selectedDay === 'today' ? '#FFF' : colors.textLight}
+                    />
+                    <Text style={[styles.dayBtnText, selectedDay === 'today' && styles.dayBtnTextActive]}>
+                      Aujourd'hui
+                    </Text>
+                    <Text style={[styles.dayBtnDate, selectedDay === 'today' && styles.dayBtnDateActive]}>
+                      {todayLabel}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.dayBtn, selectedDay === 'tomorrow' && styles.dayBtnActive]}
+                    onPress={() => setSelectedDay('tomorrow')}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons
+                      name="calendar-outline"
+                      size={16}
+                      color={selectedDay === 'tomorrow' ? '#FFF' : colors.textLight}
+                    />
+                    <Text style={[styles.dayBtnText, selectedDay === 'tomorrow' && styles.dayBtnTextActive]}>
+                      Demain
+                    </Text>
+                    <Text style={[styles.dayBtnDate, selectedDay === 'tomorrow' && styles.dayBtnDateActive]}>
+                      {tomorrowLabel}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                <Text style={styles.label}>Heure de départ convenue</Text>
+                <View style={styles.timePickerRow}>
+                  <View style={{ flex: 1 }}>
+                    <SelectModal
+                      label="Heure"
+                      value={agreedHour}
+                      options={HOURS}
+                      placeholder="Heure"
+                      onSelect={setAgreedHour}
+                      icon="time-outline"
+                    />
+                  </View>
+                  <Text style={styles.timeSeparator}>:</Text>
+                  <View style={{ flex: 1 }}>
+                    <SelectModal
+                      label="Minutes"
+                      value={agreedMinute}
+                      options={MINUTES}
+                      placeholder="Min"
+                      onSelect={setAgreedMinute}
+                      icon="time-outline"
+                    />
+                  </View>
+                </View>
+              </View>
+            )}
 
             {/* Seats selector */}
             <Text style={styles.label}>Nombre de places</Text>
@@ -147,13 +230,11 @@ export default function BookingConfigModal({ visible, driver, mode = 'direct', o
                   onPress={() => n <= maxSeats && setSeats(n)}
                   disabled={n > maxSeats}
                 >
-                  <Text
-                    style={[
-                      styles.seatBtnText,
-                      seats === n && styles.seatBtnTextActive,
-                      n > maxSeats && { color: COLORS.border },
-                    ]}
-                  >
+                  <Text style={[
+                    styles.seatBtnText,
+                    seats === n && styles.seatBtnTextActive,
+                    n > maxSeats && { color: colors.border },
+                  ]}>
                     {n}
                   </Text>
                 </TouchableOpacity>
@@ -161,22 +242,26 @@ export default function BookingConfigModal({ visible, driver, mode = 'direct', o
               {hasTrip && <Text style={styles.seatsInfo}>{driver.availableSeats} dispo</Text>}
             </View>
 
-            {/* Quarter */}
-            <Input
-              label="Votre quartier"
-              placeholder="Ex: Médina Fall, HLM..."
-              icon="location-outline"
+            {/* Quarter (Thiès) */}
+            <Text style={styles.label}>Quartier de départ (Thiès)</Text>
+            <SelectModal
+              label="Quartier de départ"
               value={quarter}
-              onChangeText={setQuarter}
+              options={THIES_QUARTERS}
+              placeholder="Choisir votre quartier..."
+              onSelect={setQuarter}
+              icon="location-outline"
             />
 
-            {/* Destination area */}
-            <Input
-              label="Zone de destination"
-              placeholder="Ex: Plateau, Parcelles..."
-              icon="navigate-outline"
+            {/* Destination (Dakar department) */}
+            <Text style={styles.label}>Département d'arrivée (Dakar)</Text>
+            <SelectModal
+              label="Département d'arrivée"
               value={destArea}
-              onChangeText={setDestArea}
+              options={DAKAR_DEPARTMENTS}
+              placeholder="Choisir le département..."
+              onSelect={setDestArea}
+              icon="navigate-outline"
             />
 
             {/* Luggage toggle */}
@@ -188,37 +273,33 @@ export default function BookingConfigModal({ visible, driver, mode = 'direct', o
               <Ionicons
                 name={hasLuggage ? 'checkbox' : 'square-outline'}
                 size={22}
-                color={hasLuggage ? COLORS.primary : COLORS.textLight}
+                color={hasLuggage ? colors.primary : colors.textLight}
               />
               <Text style={styles.luggageText}>J'ai des bagages</Text>
             </TouchableOpacity>
 
             {/* Price summary */}
-            {pricePerSeat > 0 && (
-              <View style={styles.priceCard}>
-                <View style={styles.priceRow}>
-                  <Text style={styles.priceLabel}>
-                    {seats} place{seats > 1 ? 's' : ''} x {pricePerSeat} FCFA
-                  </Text>
-                  <Text style={styles.priceTotal}>{totalPrice} FCFA</Text>
-                </View>
+            <View style={styles.priceCard}>
+              <View style={styles.priceRow}>
+                <Text style={styles.priceLabel}>
+                  {seats} place{seats > 1 ? 's' : ''} x {PRICE_PER_SEAT.toLocaleString()} FCFA
+                </Text>
+                <Text style={styles.priceTotal}>{totalPrice.toLocaleString()} FCFA</Text>
               </View>
-            )}
+            </View>
 
             {/* Book button */}
             <TouchableOpacity
-              style={[styles.bookBtn, (loading || !hasTrip) && { opacity: 0.6 }]}
+              style={[styles.bookBtn, loading && { opacity: 0.6 }]}
               onPress={handleBook}
-              disabled={loading || !hasTrip}
+              disabled={loading}
               activeOpacity={0.8}
             >
               {loading ? (
                 <ActivityIndicator color="#FFF" />
-              ) : !hasTrip ? (
-                <Text style={styles.bookBtnText}>Pas de trajet actif</Text>
               ) : (
                 <Text style={styles.bookBtnText}>
-                  {totalPrice > 0 ? `Réserver pour ${totalPrice} FCFA` : 'Réserver'}
+                  Réserver pour {totalPrice.toLocaleString()} FCFA
                 </Text>
               )}
             </TouchableOpacity>
@@ -229,78 +310,87 @@ export default function BookingConfigModal({ visible, driver, mode = 'direct', o
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C) => StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   container: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: C.surface,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     padding: SPACING.lg,
     maxHeight: '90%',
   },
   handle: {
-    width: 40,
-    height: 4,
-    backgroundColor: COLORS.border,
-    borderRadius: 2,
-    alignSelf: 'center',
-    marginBottom: SPACING.md,
+    width: 40, height: 4, backgroundColor: C.border,
+    borderRadius: 2, alignSelf: 'center', marginBottom: SPACING.md,
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.md },
-  title: { fontSize: 20, fontWeight: '800', color: COLORS.text },
+  title: { fontSize: 20, fontWeight: '800', color: C.text },
   driverRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: SPACING.md },
-  driverName: { fontSize: 15, fontWeight: '700', color: COLORS.text },
-  routeSmall: { fontSize: 12, color: COLORS.textLight, marginTop: 2 },
+  driverName: { fontSize: 15, fontWeight: '700', color: C.text },
+  routeSmall: { fontSize: 12, color: C.textLight, marginTop: 2 },
   timeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: COLORS.background,
-    padding: SPACING.sm,
-    borderRadius: 12,
-    marginBottom: SPACING.md,
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: C.background, padding: SPACING.sm,
+    borderRadius: 12, marginBottom: SPACING.md,
   },
-  timeText: { fontSize: 14, fontWeight: '600', color: COLORS.accent },
-  label: { fontSize: 14, fontWeight: '600', color: COLORS.text, marginBottom: 8 },
-  seatsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: SPACING.md },
-  seatBtn: {
-    width: 48,
-    height: 48,
+  timeText: { fontSize: 14, fontWeight: '600', color: C.accent },
+  label: { fontSize: 14, fontWeight: '600', color: C.text, marginBottom: 8, marginTop: 4 },
+
+  // Day selector
+  dayRow: { flexDirection: 'row', gap: 10, marginBottom: SPACING.md },
+  dayBtn: {
+    flex: 1,
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: COLORS.border,
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderColor: C.border,
+    backgroundColor: C.background,
   },
-  seatBtnActive: { borderColor: COLORS.primary, backgroundColor: COLORS.primary + '10' },
+  dayBtnActive: {
+    borderColor: C.primary,
+    backgroundColor: C.primary,
+  },
+  dayBtnText: { fontSize: 14, fontWeight: '700', color: C.text },
+  dayBtnTextActive: { color: '#FFF' },
+  dayBtnDate: { fontSize: 11, color: C.textLight },
+  dayBtnDateActive: { color: 'rgba(255,255,255,0.8)' },
+
+  // Time picker
+  timePickerSection: { marginBottom: SPACING.sm },
+  timePickerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  timeSeparator: { fontSize: 24, fontWeight: '800', color: C.text, marginBottom: 8 },
+
+  // Seats
+  seatsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: SPACING.md },
+  seatBtn: {
+    width: 48, height: 48, borderRadius: 12,
+    borderWidth: 2, borderColor: C.border,
+    justifyContent: 'center', alignItems: 'center',
+  },
+  seatBtnActive: { borderColor: C.primary, backgroundColor: C.primary + '10' },
   seatBtnDisabled: { opacity: 0.3 },
-  seatBtnText: { fontSize: 18, fontWeight: '700', color: COLORS.textLight },
-  seatBtnTextActive: { color: COLORS.primary },
-  seatsInfo: { fontSize: 12, color: COLORS.textLight, marginLeft: 'auto' },
+  seatBtnText: { fontSize: 18, fontWeight: '700', color: C.textLight },
+  seatBtnTextActive: { color: C.primary },
+  seatsInfo: { fontSize: 12, color: C.textLight, marginLeft: 'auto' },
+
   luggageRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: SPACING.sm,
-    marginBottom: SPACING.sm,
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    paddingVertical: SPACING.sm, marginBottom: SPACING.sm,
   },
-  luggageText: { fontSize: 15, color: COLORS.text },
+  luggageText: { fontSize: 15, color: C.text },
   priceCard: {
-    backgroundColor: COLORS.primary + '08',
-    borderRadius: 12,
-    padding: SPACING.md,
-    marginBottom: SPACING.md,
+    backgroundColor: C.primary + '08',
+    borderRadius: 12, padding: SPACING.md, marginBottom: SPACING.md,
   },
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  priceLabel: { fontSize: 14, color: COLORS.textLight },
-  priceTotal: { fontSize: 22, fontWeight: '900', color: COLORS.primary },
+  priceLabel: { fontSize: 14, color: C.textLight },
+  priceTotal: { fontSize: 22, fontWeight: '900', color: C.primary },
   bookBtn: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 14,
-    height: 54,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: SPACING.md,
+    backgroundColor: C.primary, borderRadius: 14, height: 54,
+    justifyContent: 'center', alignItems: 'center', marginBottom: SPACING.md,
   },
   bookBtnText: { color: '#FFF', fontSize: 16, fontWeight: '800' },
 });

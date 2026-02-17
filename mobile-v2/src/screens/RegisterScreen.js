@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import { View, Text, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { COLORS, SPACING } from '../utils/theme';
+import { SPACING } from '../utils/theme';
+import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import Input from '../components/Input';
 import Button from '../components/Button';
 
 export default function RegisterScreen({ navigation }) {
+  const { colors } = useTheme();
   const { register } = useAuth();
   const [form, setForm] = useState({ firstName: '', lastName: '', phone: '', password: '', confirmPassword: '' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const styles = createStyles(colors);
 
   const set = (key) => (val) => setForm((prev) => ({ ...prev, [key]: val }));
 
@@ -62,11 +65,11 @@ export default function RegisterScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (C) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.background },
   scroll: { flexGrow: 1, padding: SPACING.xl, paddingTop: SPACING.lg },
   header: { alignItems: 'center', marginBottom: SPACING.lg },
-  logo: { fontSize: 32, fontWeight: '900', color: COLORS.primary },
-  subtitle: { fontSize: 16, color: COLORS.textLight, marginTop: 8 },
-  error: { color: COLORS.error, textAlign: 'center', marginBottom: SPACING.md, fontSize: 14 },
+  logo: { fontSize: 32, fontWeight: '900', color: C.primary },
+  subtitle: { fontSize: 16, color: C.textLight, marginTop: 8 },
+  error: { color: C.error, textAlign: 'center', marginBottom: SPACING.md, fontSize: 14 },
 });

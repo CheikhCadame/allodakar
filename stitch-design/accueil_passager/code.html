@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+
+<html class="light" lang="fr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Accueil Passager - Salam</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#0f49bd",
+                        "background-light": "#f6f6f8",
+                        "background-dark": "#101622",
+                    },
+                    fontFamily: {
+                        "display": ["Plus Jakarta Sans", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 antialiased">
+<!-- Mobile Screen Wrapper (iOS Style) -->
+<div class="max-w-md mx-auto min-h-screen flex flex-col relative pb-20">
+<!-- Header Section -->
+<header class="bg-primary pt-12 pb-16 px-6 rounded-b-[2.5rem] shadow-lg relative z-20">
+<div class="flex justify-between items-center mb-6">
+<div>
+<h1 class="text-white text-2xl font-bold">Salam Ahmed !</h1>
+<p class="text-white/80 text-sm">Trouvez un chauffeur de confiance</p>
+</div>
+<div class="w-12 h-12 rounded-full border-2 border-white/20 overflow-hidden">
+<img alt="Profile" class="w-full h-full object-cover" data-alt="Portrait of a smiling young man" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDCQr_7hdjVtQdLmdJxQHBh-QtEbOVZk7hpfpdpAVBhFhRHPfCTBBqO3GOcZKpWpcptDQR6594viNNMnZJT2j-Ep53asE4PwRG85iwjEb5lYrMTMl3XaHIOD27r2WAMweltB5bJTaCCZKzRGMCgnmIBSOr80mXxqX3N7JWFc1WfQ392kMLvyxcJu2jGc2aLsvcMzWOquKCIsRboDO896puZwaKHYHyxGxVt3TmyRhz3TeAnvYwEXogjvoNuPXKBo9cj_aeMccXKASoE"/>
+</div>
+</div>
+<!-- Floating Search Bar -->
+<div class="absolute -bottom-6 left-6 right-6">
+<div class="bg-white dark:bg-slate-800 shadow-xl rounded-xl p-1 flex items-center border border-slate-100 dark:border-slate-700">
+<div class="flex-1 flex items-center px-4">
+<span class="material-icons text-slate-400 text-lg mr-2">search</span>
+<input class="w-full border-none focus:ring-0 text-sm bg-transparent placeholder-slate-400 py-3" placeholder="Où allez-vous ?" type="text"/>
+</div>
+<button class="bg-primary text-white p-3 rounded-lg flex items-center justify-center">
+<span class="material-icons text-lg">tune</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="mt-12 px-6 flex-1">
+<div class="flex items-center justify-between mb-6">
+<h2 class="text-lg font-bold text-slate-800 dark:text-white">Chauffeurs à proximité</h2>
+<button class="text-primary text-sm font-semibold">Voir tout</button>
+</div>
+<!-- Driver List -->
+<div class="space-y-4">
+<!-- 1. Available Driver Card -->
+<div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700">
+<div class="flex items-start gap-4">
+<div class="relative">
+<img alt="Driver" class="w-16 h-16 rounded-lg object-cover" data-alt="Professional driver portrait smiling" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDbEcyVvZl_JhlqhE-flGVj_KV1rpqxwl6t_-vgnSGbKhIcz8iflrgdNXki6Jv9Kf8ZTkYmKsy4w5eTmvY2AJxkIXfIDFoA7xHD7QFepk-sE-11Al4RwXkBlYLv381GD1XETALQm342qeM0P9tsUK1T9EVO7tfn-JDkSlQKhG8bIPY4qX0YzWhSXp-ahoktAllUSJvMAiB50cQpx310fxGy0uohUrbK6n-llO-2U2uYM-54gfrwmRBlckTJloUtzMRa6w_mEKTGqSpf"/>
+<div class="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-white dark:border-slate-800 rounded-full"></div>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="font-bold text-slate-800 dark:text-white">Issa Koné</h3>
+<div class="flex items-center text-amber-500 text-sm">
+<span class="material-icons text-xs">star</span>
+<span class="ml-1 font-semibold">4.9</span>
+<span class="text-slate-400 dark:text-slate-500 ml-1 font-normal">(120)</span>
+</div>
+</div>
+<span class="bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider">Disponible</span>
+</div>
+<p class="text-slate-500 dark:text-slate-400 text-xs mt-1">Toyota Corolla • Blanc</p>
+</div>
+</div>
+<div class="mt-4 flex gap-2">
+<button class="flex-1 bg-green-500 hover:bg-green-600 text-white font-bold py-3 rounded-lg flex items-center justify-center gap-2 transition-colors">
+<span class="material-icons text-lg">call</span>
+                            Appeler
+                        </button>
+</div>
+</div>
+<!-- 2. Scheduled Driver Card -->
+<div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700">
+<div class="flex items-start gap-4">
+<div class="relative">
+<img alt="Driver" class="w-16 h-16 rounded-lg object-cover" data-alt="Friendly mature male driver" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA8VDsnLM3V0kMkLGfpLR1FzrsoO9Mhc3V5M_Ov1Za_g5-IcFOg8-QhpYSqt4NjztXiRDOHo3wl2_-R23J-lI0FHJdYoe2pkGREBE1WY2mH_8aNslpdNAtWk3gz809QuRpZpjrsqcsmJlggf5ufQyx_A_rv_VOUp95dBDn6E5nZ7m7EjwTDUovoI4tOuwHLTexTdQyZzxWMhsXgfRMaXm2iH-gC6WWJCfbvxyTer4Wf_fcED4mdIV7r8OmwLiBW1F9SCI4oGEWSOycI"/>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="font-bold text-slate-800 dark:text-white">Moussa Diop</h3>
+<div class="flex items-center text-amber-500 text-sm">
+<span class="material-icons text-xs">star</span>
+<span class="ml-1 font-semibold">4.7</span>
+<span class="text-slate-400 dark:text-slate-500 ml-1 font-normal">(85)</span>
+</div>
+</div>
+<span class="bg-primary/10 dark:bg-primary/20 text-primary text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider">Plannifié</span>
+</div>
+<div class="flex gap-2 mt-2">
+<span class="flex items-center gap-1 bg-slate-100 dark:bg-slate-700 px-2 py-1 rounded text-[10px] font-medium text-slate-600 dark:text-slate-300">
+<span class="material-icons text-[12px]">schedule</span>
+                                    Départ: 14:30
+                                </span>
+<span class="flex items-center gap-1 bg-slate-100 dark:bg-slate-700 px-2 py-1 rounded text-[10px] font-medium text-slate-600 dark:text-slate-300">
+<span class="material-icons text-[12px]">event_seat</span>
+                                    3 places
+                                </span>
+</div>
+</div>
+</div>
+<div class="mt-4 flex gap-2">
+<button class="flex-[2] bg-primary hover:bg-primary/90 text-white font-bold py-3 rounded-lg flex items-center justify-center gap-2 transition-colors">
+                            Réserver
+                        </button>
+<button class="flex-1 border-2 border-green-500 text-green-500 hover:bg-green-50 font-bold py-3 rounded-lg flex items-center justify-center transition-colors">
+<span class="material-icons text-lg">call</span>
+</button>
+</div>
+</div>
+<!-- 3. Full Driver Card (Disabled state) -->
+<div class="bg-white/50 dark:bg-slate-800/50 p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 opacity-60">
+<div class="flex items-start gap-4">
+<div class="relative">
+<img alt="Driver" class="w-16 h-16 rounded-lg object-cover grayscale" data-alt="Driver with professional look" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCMGnd4DQ9UiLt2MOvHCYIdVgdEO8lriP0V3WZYDR1I0rgc6tKTTW0LuRxBn_SUcxNeu6uwbaYqvgoHmvvxMvD4QLzy_LsPJnI8U-bnjTT2tPzj8kgStlIQyzi6rgTlOzooEq_AEcAOaxkel26n_lS_WaZh957lSzaqX7GSdmh8JVpX3-jD27lp2c4CUUnS1m-LZiodMJVNTA244GdCDjnPJD3yxlaRsnrQCyo1bHJuIwvLYGqaAdJdLvWRotWZ4CWk20uZa1EwIjn-"/>
+</div>
+<div class="flex-1">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="font-bold text-slate-800 dark:text-white">Fatou Sylla</h3>
+<div class="flex items-center text-amber-500 text-sm">
+<span class="material-icons text-xs">star</span>
+<span class="ml-1 font-semibold">5.0</span>
+<span class="text-slate-400 dark:text-slate-500 ml-1 font-normal">(24)</span>
+</div>
+</div>
+<span class="bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider">Complet</span>
+</div>
+<p class="text-slate-500 dark:text-slate-400 text-xs mt-1">Hyundai Elantra • Noir</p>
+</div>
+</div>
+<div class="mt-4 flex gap-2">
+<button class="flex-1 bg-slate-300 dark:bg-slate-600 text-slate-600 dark:text-slate-300 font-bold py-3 rounded-lg flex items-center justify-center gap-2 cursor-not-allowed">
+                            Appeler quand même
+                        </button>
+</div>
+</div>
+</div>
+</main>
+<!-- Bottom Navigation Bar (iOS Style) -->
+<nav class="fixed bottom-0 left-0 right-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-6 py-3 z-50">
+<div class="max-w-md mx-auto flex justify-between items-center">
+<button class="flex flex-col items-center gap-1 text-primary">
+<span class="material-icons">home</span>
+<span class="text-[10px] font-bold">Accueil</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-icons">history</span>
+<span class="text-[10px] font-medium">Trajets</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-icons">notifications</span>
+<span class="text-[10px] font-medium">Alertes</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-icons">person_outline</span>
+<span class="text-[10px] font-medium">Profil</span>
+</button>
+</div>
+<!-- iOS Home Indicator -->
+<div class="w-32 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-4 mb-1"></div>
+</nav>
+</div>
+</body></html>

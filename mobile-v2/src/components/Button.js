@@ -1,8 +1,12 @@
 import React from 'react';
 import { TouchableOpacity, Text, ActivityIndicator, StyleSheet } from 'react-native';
-import { COLORS, SPACING } from '../utils/theme';
+import { SPACING } from '../utils/theme';
+import { useTheme } from '../context/ThemeContext';
 
 export default function Button({ title, onPress, loading, variant = 'primary', style, textStyle, disabled }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
+
   const isPrimary = variant === 'primary';
 
   return (
@@ -18,7 +22,7 @@ export default function Button({ title, onPress, loading, variant = 'primary', s
       activeOpacity={0.7}
     >
       {loading ? (
-        <ActivityIndicator color={isPrimary ? '#FFF' : COLORS.primary} />
+        <ActivityIndicator color={isPrimary ? '#FFF' : colors.primary} />
       ) : (
         <Text style={[styles.text, isPrimary ? styles.textPrimary : styles.textOutline, textStyle]}>
           {title}
@@ -28,7 +32,7 @@ export default function Button({ title, onPress, loading, variant = 'primary', s
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C) => StyleSheet.create({
   base: {
     height: 52,
     borderRadius: 12,
@@ -36,10 +40,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: SPACING.lg,
   },
-  primary: { backgroundColor: COLORS.primary },
-  outline: { backgroundColor: 'transparent', borderWidth: 2, borderColor: COLORS.primary },
+  primary: { backgroundColor: C.primary },
+  outline: { backgroundColor: 'transparent', borderWidth: 2, borderColor: C.primary },
   disabled: { opacity: 0.5 },
   text: { fontSize: 16, fontWeight: '700' },
   textPrimary: { color: '#FFF' },
-  textOutline: { color: COLORS.primary },
+  textOutline: { color: C.primary },
 });

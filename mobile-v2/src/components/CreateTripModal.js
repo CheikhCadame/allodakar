@@ -4,11 +4,15 @@ import {
   StyleSheet, Alert, ActivityIndicator, Switch,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING } from '../utils/theme';
+import { SPACING } from '../utils/theme';
+import { useTheme } from '../context/ThemeContext';
 import { tripAPI } from '../services/api';
 import Input from './Input';
 
 export default function CreateTripModal({ visible, onClose, onCreated }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
+
   const [departure, setDeparture] = useState('');
   const [destination, setDestination] = useState('');
   const [pricePerSeat, setPricePerSeat] = useState('');
@@ -80,7 +84,7 @@ export default function CreateTripModal({ visible, onClose, onCreated }) {
             <View style={styles.header}>
               <Text style={styles.title}>Nouveau trajet</Text>
               <TouchableOpacity onPress={onClose}>
-                <Ionicons name="close" size={24} color={COLORS.textLight} />
+                <Ionicons name="close" size={24} color={colors.textLight} />
               </TouchableOpacity>
             </View>
 
@@ -127,20 +131,20 @@ export default function CreateTripModal({ visible, onClose, onCreated }) {
 
             {/* Immediate toggle */}
             <View style={styles.toggleRow}>
-              <Ionicons name="flash" size={18} color={isImmediate ? COLORS.success : COLORS.textLight} />
+              <Ionicons name="flash" size={18} color={isImmediate ? colors.success : colors.textLight} />
               <Text style={styles.toggleLabel}>Départ immédiat</Text>
               <Switch
                 value={isImmediate}
                 onValueChange={setIsImmediate}
-                trackColor={{ true: COLORS.success + '40', false: COLORS.border }}
-                thumbColor={isImmediate ? COLORS.success : COLORS.textLight}
+                trackColor={{ true: colors.success + '40', false: colors.border }}
+                thumbColor={isImmediate ? colors.success : colors.textLight}
               />
             </View>
 
             {/* Time picker (si pas immédiat) */}
             {!isImmediate && (
               <View style={styles.timeRow}>
-                <Ionicons name="time-outline" size={18} color={COLORS.accent} />
+                <Ionicons name="time-outline" size={18} color={colors.accent} />
                 <Input
                   placeholder="HH"
                   keyboardType="numeric"
@@ -178,10 +182,10 @@ export default function CreateTripModal({ visible, onClose, onCreated }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C) => StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   container: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: C.surface,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     padding: SPACING.lg,
@@ -190,37 +194,37 @@ const styles = StyleSheet.create({
   handle: {
     width: 40,
     height: 4,
-    backgroundColor: COLORS.border,
+    backgroundColor: C.border,
     borderRadius: 2,
     alignSelf: 'center',
     marginBottom: SPACING.md,
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.md },
-  title: { fontSize: 20, fontWeight: '800', color: COLORS.text },
-  label: { fontSize: 14, fontWeight: '600', color: COLORS.text, marginBottom: 8 },
+  title: { fontSize: 20, fontWeight: '800', color: C.text },
+  label: { fontSize: 14, fontWeight: '600', color: C.text, marginBottom: 8 },
   seatsRow: { flexDirection: 'row', gap: 6, marginBottom: SPACING.md, flexWrap: 'wrap' },
   seatBtn: {
     width: 38,
     height: 38,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: COLORS.border,
+    borderColor: C.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  seatBtnActive: { borderColor: COLORS.primary, backgroundColor: COLORS.primary + '10' },
-  seatBtnText: { fontSize: 16, fontWeight: '700', color: COLORS.textLight },
-  seatBtnTextActive: { color: COLORS.primary },
+  seatBtnActive: { borderColor: C.primary, backgroundColor: C.primary + '10' },
+  seatBtnText: { fontSize: 16, fontWeight: '700', color: C.textLight },
+  seatBtnTextActive: { color: C.primary },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     marginBottom: SPACING.md,
-    backgroundColor: COLORS.background,
+    backgroundColor: C.background,
     padding: SPACING.sm,
     borderRadius: 12,
   },
-  toggleLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: COLORS.text },
+  toggleLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: C.text },
   timeRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -228,9 +232,9 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
   },
   timeInput: { width: 60, marginBottom: 0 },
-  timeSep: { fontSize: 20, fontWeight: '700', color: COLORS.text },
+  timeSep: { fontSize: 20, fontWeight: '700', color: C.text },
   submitBtn: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: C.primary,
     borderRadius: 14,
     height: 54,
     justifyContent: 'center',

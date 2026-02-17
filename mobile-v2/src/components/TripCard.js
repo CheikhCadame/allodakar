@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING } from '../utils/theme';
+import { SPACING } from '../utils/theme';
+import { useTheme } from '../context/ThemeContext';
 
 const STATUS_LABELS = {
   requested: 'Demandé',
@@ -12,17 +13,20 @@ const STATUS_LABELS = {
   cancelled: 'Annulé',
 };
 
-const STATUS_COLORS = {
-  requested: '#F59E0B',
-  accepted: '#3B82F6',
-  driver_en_route: '#8B5CF6',
-  in_progress: COLORS.accent,
-  completed: COLORS.success,
-  cancelled: COLORS.error,
-};
-
 export default function TripCard({ trip, onPress }) {
-  const statusColor = STATUS_COLORS[trip.status] || COLORS.textLight;
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
+
+  const STATUS_COLORS = {
+    requested: '#F59E0B',
+    accepted: '#3B82F6',
+    driver_en_route: '#8B5CF6',
+    in_progress: colors.accent,
+    completed: colors.success,
+    cancelled: colors.error,
+  };
+
+  const statusColor = STATUS_COLORS[trip.status] || colors.textLight;
 
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
@@ -37,12 +41,12 @@ export default function TripCard({ trip, onPress }) {
 
       <View style={styles.route}>
         <View style={styles.routeRow}>
-          <Ionicons name="radio-button-on" size={14} color={COLORS.success} />
+          <Ionicons name="radio-button-on" size={14} color={colors.success} />
           <Text style={styles.address} numberOfLines={1}>{trip.pickup?.address || 'Départ'}</Text>
         </View>
         <View style={styles.line} />
         <View style={styles.routeRow}>
-          <Ionicons name="location" size={14} color={COLORS.error} />
+          <Ionicons name="location" size={14} color={colors.error} />
           <Text style={styles.address} numberOfLines={1}>{trip.destination?.address || 'Arrivée'}</Text>
         </View>
       </View>
@@ -58,9 +62,9 @@ export default function TripCard({ trip, onPress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (C) => StyleSheet.create({
   card: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: C.surface,
     borderRadius: 16,
     padding: SPACING.md,
     marginBottom: SPACING.md,
@@ -73,12 +77,12 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: SPACING.sm },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   badgeText: { fontSize: 12, fontWeight: '700' },
-  fare: { fontSize: 16, fontWeight: '800', color: COLORS.primary },
+  fare: { fontSize: 16, fontWeight: '800', color: C.primary },
   route: { marginVertical: SPACING.sm },
   routeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  line: { width: 1, height: 16, backgroundColor: COLORS.border, marginLeft: 7 },
-  address: { flex: 1, fontSize: 14, color: COLORS.text },
+  line: { width: 1, height: 16, backgroundColor: C.border, marginLeft: 7 },
+  address: { flex: 1, fontSize: 14, color: C.text },
   footer: { flexDirection: 'row', gap: 12, marginTop: SPACING.sm },
-  meta: { fontSize: 12, color: COLORS.textLight, fontWeight: '600' },
-  date: { fontSize: 12, color: COLORS.textLight, marginLeft: 'auto' },
+  meta: { fontSize: 12, color: C.textLight, fontWeight: '600' },
+  date: { fontSize: 12, color: C.textLight, marginLeft: 'auto' },
 });

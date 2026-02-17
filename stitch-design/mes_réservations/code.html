@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+
+<html class="light" lang="fr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Mes Réservations</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#0f49bd",
+                        "background-light": "#f6f6f8",
+                        "background-dark": "#101622",
+                    },
+                    fontFamily: {
+                        "display": ["Plus Jakarta Sans"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        .ios-blur {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 antialiased">
+<!-- iOS Status Bar Spacer -->
+<div class="h-12 w-full bg-background-light dark:bg-background-dark sticky top-0 z-50"></div>
+<!-- Main Container -->
+<main class="max-w-md mx-auto min-h-screen pb-24">
+<!-- Header Section -->
+<header class="px-5 py-4 flex items-center justify-between sticky top-12 bg-background-light/80 dark:bg-background-dark/80 ios-blur z-40">
+<h1 class="text-3xl font-bold tracking-tight">Mes réservations</h1>
+<button class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-icons-round">history</span>
+</button>
+</header>
+<!-- List of Reservations -->
+<div class="px-5 space-y-4 mt-2">
+<!-- Card: Pending -->
+<div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+<div class="p-4">
+<div class="flex justify-between items-start mb-4">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark: text-amber-400 text-xs font-semibold uppercase tracking-wider">En attente</span>
+<span class="px-2.5 py-1 rounded-full bg-orange-500 text-white text-xs font-bold">14:30</span>
+</div>
+<span class="text-lg font-bold text-primary">5 000 FCFA</span>
+</div>
+<div class="flex items-center gap-3 mb-6">
+<div class="relative w-12 h-12 rounded-full overflow-hidden bg-slate-100">
+<img class="w-full h-full object-cover" data-alt="Portrait of a professional male driver" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC_CBhMMwW8Bft6byCK60jA_I-Q0gOnjAjpoonmcKIYWQUYD703n3zPFRe5VwuKeHhNLIM3P_AedFRCB1euh60WZmdmd03ZE0RYv87F5550vVD39YGuU7GPs2Q75KXgXiJef4Gc0cqNMqzbLqhNuFIOBes0okP_7YOwH-xPLZ-FjpijTfypAdNMs2kPs2rLBEyfDFF915V1DHDrGFV-T7MHmXYrIBsvHujxE-MGoRedbctbXgPfKVvfwO4D0iGZChQ9r4Z1tOegx98T"/>
+</div>
+<div>
+<p class="text-sm text-slate-500 dark:text-slate-400">Chauffeur</p>
+<h3 class="font-semibold text-base">Amadou Diallo</h3>
+</div>
+</div>
+<!-- Route Visualization -->
+<div class="relative pl-8 mb-6">
+<div class="absolute left-3 top-2 bottom-2 w-0.5 bg-slate-200 dark:bg-slate-700"></div>
+<div class="absolute left-1.5 top-1 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-slate-900 bg-emerald-500"></div>
+<div class="absolute left-1.5 bottom-1 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-slate-900 bg-red-500"></div>
+<div class="mb-4">
+<p class="text-xs text-slate-500 dark:text-slate-400">Départ</p>
+<p class="font-medium text-sm">Gare Routière, Plateau</p>
+</div>
+<div>
+<p class="text-xs text-slate-500 dark:text-slate-400">Destination</p>
+<p class="font-medium text-sm">Aéroport International Félix H.B.</p>
+</div>
+</div>
+<div class="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-4 mb-4">
+<div class="flex items-center gap-1">
+<span class="material-icons-round text-sm">event</span>
+<span>12 Oct. 2023</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="material-icons-round text-sm">airline_seat_recline_normal</span>
+<span>2 Places</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="material-icons-round text-sm">luggage</span>
+<span>2 Bagages</span>
+</div>
+</div>
+<button class="w-full py-3 rounded-lg border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 font-semibold text-sm active:bg-red-50 transition-colors">
+                        Annuler la réservation
+                    </button>
+</div>
+</div>
+<!-- Card: Confirmed -->
+<div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+<div class="p-4">
+<div class="flex justify-between items-start mb-4">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold uppercase tracking-wider">Confirmé</span>
+<span class="px-2.5 py-1 rounded-full bg-orange-500 text-white text-xs font-bold">08:15</span>
+</div>
+<span class="text-lg font-bold text-primary">3 500 FCFA</span>
+</div>
+<div class="flex items-center gap-3 mb-6">
+<div class="relative w-12 h-12 rounded-full overflow-hidden bg-slate-100">
+<img class="w-full h-full object-cover" data-alt="Portrait of a smiling female driver" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDGX9DX_azmM7LEq-otm8WvkoyFN5oXUZxe0V3UVA_FEhMK4XVIAY0pKwJRqu-1QM3uHZyOMUnmDBswZrQTF7iKV4pnNxEY9aAzKJWae0SzoWJx7Z9ePY06U5K8-AusTA8Je0eyDOQZItXx2oyxcjzmlSgsHbJcpAhC5jZCZCo3QzTk4AU7bZgCV_k4a6WDJlgvit9Dzifq49NJtj10jNfqdj9yt-HxnbJEWMgXTwxyyZYgBHLoGJ8Jhz3m1Xr6Grr248Q1B7-x9FZ3"/>
+</div>
+<div>
+<p class="text-sm text-slate-500 dark:text-slate-400">Chauffeur</p>
+<h3 class="font-semibold text-base">Fatou N'diaye</h3>
+</div>
+</div>
+<!-- Route Visualization -->
+<div class="relative pl-8 mb-6">
+<div class="absolute left-3 top-2 bottom-2 w-0.5 bg-slate-200 dark:bg-slate-700"></div>
+<div class="absolute left-1.5 top-1 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-slate-900 bg-emerald-500"></div>
+<div class="absolute left-1.5 bottom-1 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-slate-900 bg-red-500"></div>
+<div class="mb-4">
+<p class="text-xs text-slate-500 dark:text-slate-400">Départ</p>
+<p class="font-medium text-sm">Yopougon, Maroc</p>
+</div>
+<div>
+<p class="text-xs text-slate-500 dark:text-slate-400">Destination</p>
+<p class="font-medium text-sm">Treichville, Solibra</p>
+</div>
+</div>
+<div class="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-4 mb-4">
+<div class="flex items-center gap-1">
+<span class="material-icons-round text-sm">event</span>
+<span>15 Oct. 2023</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="material-icons-round text-sm">airline_seat_recline_normal</span>
+<span>1 Place</span>
+</div>
+<div class="flex items-center gap-1">
+<span class="material-icons-round text-sm">luggage</span>
+<span>Aucun bagage</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<button class="py-3 rounded-lg bg-primary text-white font-semibold text-sm active:opacity-90 flex items-center justify-center gap-2">
+<span class="material-icons-round text-sm">phone</span> Appeler
+                        </button>
+<button class="py-3 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-sm active:bg-slate-50">
+                            Annuler
+                        </button>
+</div>
+</div>
+</div>
+<!-- Card: Refused/Canceled -->
+<div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden opacity-80">
+<div class="p-4">
+<div class="flex justify-between items-start mb-4">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-1 rounded-full bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 text-xs font-semibold uppercase tracking-wider">Refusé</span>
+<span class="px-2.5 py-1 rounded-full bg-slate-400 text-white text-xs font-bold">10:00</span>
+</div>
+<span class="text-lg font-bold text-slate-400 line-through">2 500 FCFA</span>
+</div>
+<div class="flex items-center gap-3 mb-6">
+<div class="relative w-12 h-12 rounded-full overflow-hidden bg-slate-100">
+<img class="w-full h-full object-cover" data-alt="Portrait of a male driver in a car" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAOrLNvRVg6eMnUm1ttRoGFXiQngbbOOJzh71VhtmK1MMsGTDZM9_aPbiPqLFpvHKDKA4-yf7ZJNU6nCLCecEDkdda6GSi-QCSBzZq4mkp-Fmd6yEbRwipKX4z7Pcf7yuu1Y2MGiZo0Q4JYRzUPWFJ4AGMenrW69yyR7KyUqhKXWjkzaJ2NnkYTEbHg5LqvuGUlGNPJ3xZg5uTlPc7ChJv5swABoAnCJfAMS-BbpgjQnLFD92sqmnQb80YFy40N_1gMTC9M81dDw6w4"/>
+</div>
+<div>
+<p class="text-sm text-slate-500 dark:text-slate-400">Chauffeur</p>
+<h3 class="font-semibold text-base">Koffi Kouamé</h3>
+</div>
+</div>
+<div class="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-4 mb-4">
+<div class="flex items-center gap-1">
+<span class="material-icons-round text-sm">event</span>
+<span>10 Oct. 2023</span>
+</div>
+</div>
+<button class="w-full py-3 rounded-lg bg-primary/10 text-primary font-semibold text-sm active:bg-primary/20 flex items-center justify-center gap-2">
+<span class="material-icons-round text-sm">phone</span> Appeler pour comprendre
+                    </button>
+</div>
+</div>
+<!-- Card: Finished -->
+<div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+<div class="p-4">
+<div class="flex justify-between items-start mb-4">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 text-xs font-semibold uppercase tracking-wider">Terminé</span>
+<span class="px-2.5 py-1 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold">09:45</span>
+</div>
+<span class="text-lg font-bold text-slate-700 dark:text-slate-300">4 000 FCFA</span>
+</div>
+<div class="flex items-center gap-3 mb-6">
+<div class="relative w-12 h-12 rounded-full overflow-hidden bg-slate-100">
+<img class="w-full h-full object-cover grayscale" data-alt="Portrait of an experienced male driver" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAg6gJpyQ-IzEBixpgt2IOGLMMpDXrynU1Mchj86QmnmV89P2xJDGkvjQFCmRZNisW4-Kkwjmx50ipW0qtWHv1T6nwGMDdliCt9WMmDRkP9JoofTdfcJzJA0rhzMTZ35fHG8BzK0GxQvJGIwDxPwKAjB75l0Lmch66x7HbzizbMkGm1KRjFgNj8x-uzw_upw09IE8FiBW2OxFYyEe1K5maNOasqhucKf9ABWxmF-758JInabwQqYG5Jb9t_kBIwK8BWnT-OYFNIjir7"/>
+</div>
+<div>
+<p class="text-sm text-slate-500 dark:text-slate-400">Chauffeur</p>
+<h3 class="font-semibold text-base">Ibrahim Sow</h3>
+</div>
+</div>
+<div class="flex items-center justify-between border-t border-slate-100 dark:border-slate-800 pt-4">
+<div class="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+<div class="flex items-center gap-1">
+<span class="material-icons-round text-sm">event</span>
+<span>08 Oct. 2023</span>
+</div>
+</div>
+<button class="text-red-500 text-sm font-semibold flex items-center gap-1 active:opacity-60">
+<span class="material-icons-round text-sm">delete_outline</span> Supprimer
+                        </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer Navigation (iOS Style) -->
+<nav class="fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-slate-900/90 ios-blur border-t border-slate-200 dark:border-slate-800 px-6 py-3 flex justify-between items-center z-50 max-w-md mx-auto">
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-icons-round">search</span>
+<span class="text-[10px] font-medium">Rechercher</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-primary">
+<span class="material-icons-round">calendar_today</span>
+<span class="text-[10px] font-medium">Réservations</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-icons-round">chat_bubble_outline</span>
+<span class="text-[10px] font-medium">Messages</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400">
+<span class="material-icons-round">person_outline</span>
+<span class="text-[10px] font-medium">Profil</span>
+</button>
+</nav>
+</main>
+</body></html>

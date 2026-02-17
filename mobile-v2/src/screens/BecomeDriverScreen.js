@@ -2,16 +2,19 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, Alert, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SPACING } from '../utils/theme';
+import { SPACING } from '../utils/theme';
+import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { userAPI, vehicleAPI } from '../services/api';
 import Input from '../components/Input';
 import Button from '../components/Button';
 
 export default function BecomeDriverScreen({ navigation }) {
+  const { colors } = useTheme();
   const { refreshUser } = useAuth();
   const [form, setForm] = useState({ make: '', model: '', plateNumber: '', year: '', color: '' });
   const [loading, setLoading] = useState(false);
+  const styles = createStyles(colors);
 
   const set = (key) => (val) => setForm((prev) => ({ ...prev, [key]: val }));
 
@@ -47,7 +50,7 @@ export default function BecomeDriverScreen({ navigation }) {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <Ionicons name="arrow-back" size={24} color={COLORS.text} onPress={() => navigation.goBack()} />
+          <Ionicons name="arrow-back" size={24} color={colors.text} onPress={() => navigation.goBack()} />
           <Text style={styles.title}>Devenir chauffeur</Text>
         </View>
 
@@ -67,10 +70,10 @@ export default function BecomeDriverScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.background },
+const createStyles = (C) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.background },
   scroll: { padding: SPACING.xl },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: SPACING.lg },
-  title: { fontSize: 20, fontWeight: '800', color: COLORS.text },
-  desc: { fontSize: 14, color: COLORS.textLight, marginBottom: SPACING.lg, lineHeight: 20 },
+  title: { fontSize: 20, fontWeight: '800', color: C.text },
+  desc: { fontSize: 14, color: C.textLight, marginBottom: SPACING.lg, lineHeight: 20 },
 });

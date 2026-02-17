@@ -2,7 +2,7 @@ const router = require('express').Router();
 const { protect, authorize } = require('../middleware/auth');
 const {
   createBooking, getMyBookings, getTripBookings,
-  confirmBooking, refuseBooking, cancelBooking, rateBooking,
+  confirmBooking, refuseBooking, cancelBooking, deleteBooking, rateBooking,
 } = require('../controllers/bookingController');
 
 router.use(protect);
@@ -11,6 +11,7 @@ router.use(protect);
 router.post('/', createBooking);
 router.get('/', getMyBookings);
 router.put('/:id/cancel', cancelBooking);
+router.delete('/:id', deleteBooking);
 router.put('/:id/rate', rateBooking);
 
 // Chauffeur

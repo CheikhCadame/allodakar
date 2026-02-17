@@ -53,11 +53,9 @@ export const authAPI = {
 
 // ── Trips (chauffeur) ──
 export const tripAPI = {
-  create: (data) => api.post('/trips', data),
   getMyTrips: () => api.get('/trips'),
   getTrip: (id) => api.get(`/trips/${id}`),
-  getAvailableDrivers: (params) => api.get('/trips/drivers', { params }),
-  getAvailableTrips: (params) => api.get('/trips/available', { params }),
+  getAvailableDrivers: () => api.get('/trips/drivers'),
   getMyActiveTrip: () => api.get('/trips/my-active'),
   depart: (id) => api.put(`/trips/${id}/depart`),
   complete: (id) => api.put(`/trips/${id}/complete`),
@@ -74,6 +72,7 @@ export const bookingAPI = {
   confirm: (id) => api.put(`/bookings/${id}/confirm`),
   refuse: (id, reason) => api.put(`/bookings/${id}/refuse`, { reason }),
   cancel: (id, reason) => api.put(`/bookings/${id}/cancel`, { cancelReason: reason }),
+  delete: (id) => api.delete(`/bookings/${id}`),
   rate: (id, data) => api.put(`/bookings/${id}/rate`, data),
 };
 
@@ -82,6 +81,7 @@ export const userAPI = {
   updateProfile: (data) => api.put('/users/profile', data),
   becomeDriver: (data) => api.put('/users/become-driver', data),
   updatePushToken: (token) => api.put('/users/push-token', { pushToken: token }),
+  getProfileStats: () => api.get('/users/stats'),
 };
 
 // ── Vehicles ──
